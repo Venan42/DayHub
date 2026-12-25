@@ -1,8 +1,7 @@
 from datetime import UTC, datetime
-from decimal import Decimal
 from typing import Annotated, Literal
 
-from beanie import Document, Indexed, PydanticObjectId
+from beanie import DecimalAnnotation, Document, Indexed, PydanticObjectId
 from pydantic import Field, model_validator
 
 
@@ -13,7 +12,7 @@ class BaseFinanceDocument(Document):
 
 class Wallet(BaseFinanceDocument):
     name: str = Field(min_length=1, max_length=50)
-    balance: Decimal = Field(ge=0)
+    balance: DecimalAnnotation = Field(ge=0)
     category: Literal["cash", "bank"]
     bank: str | None = None
 
@@ -29,7 +28,7 @@ class Wallet(BaseFinanceDocument):
 class Subscription(BaseFinanceDocument):
     brand_name: str = Field(min_length=2, max_length=50)
     billing_cycle: Literal["monthly", "yearly"]
-    amount: Decimal = Field(gt=0)
+    amount: DecimalAnnotation = Field(gt=0)
     date_assigned: datetime
     is_active: bool = True
 
@@ -39,7 +38,7 @@ class Subscription(BaseFinanceDocument):
 
 class Outcome(BaseFinanceDocument):
     description: str | None = None
-    amount: Decimal = Field(gt=0)
+    amount: DecimalAnnotation = Field(gt=0)
     money_to: str | None = None
     category: str | None = None
     date: datetime
@@ -50,7 +49,7 @@ class Outcome(BaseFinanceDocument):
 
 class Income(BaseFinanceDocument):
     description: str | None = None
-    amount: Decimal = Field(gt=0)
+    amount: DecimalAnnotation = Field(gt=0)
     money_from: str
     category: str | None = None
     date: datetime
@@ -61,9 +60,9 @@ class Income(BaseFinanceDocument):
 
 class PiggyBank(BaseFinanceDocument):
     name: str
-    objective: Decimal | None = Field(default=None, gt=0)
+    objective: DecimalAnnotation | None = Field(default=None, gt=0)
     get_until: datetime | None = None
-    stored: Decimal = Field(ge=0)
+    stored: DecimalAnnotation = Field(ge=0)
 
     class Settings:
         name = "piggy_banks"
