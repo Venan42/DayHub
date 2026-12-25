@@ -9,6 +9,8 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from app.config import settings
 from app.modules.auth.controllers import AuthController
 from app.modules.auth.models import User
+from app.modules.finance.models import Subscription, PiggyBank, Income, Outcome, Wallet
+
 
 cors_config = CORSConfig(
     allow_origins=["*"],
@@ -24,7 +26,14 @@ async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
 
     await init_beanie(
         database=database,
-        document_models=[User],
+        document_models=[
+            User,
+            Wallet,
+            Subscription,
+            PiggyBank,
+            Income,
+            Outcome,
+        ],
     )
 
     yield

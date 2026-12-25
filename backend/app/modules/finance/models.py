@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Literal, Optional, Annotated
 
 from beanie import Document, PydanticObjectId, Indexed
-from pydantic import Field
+from pydantic import Field, model_validator
 
 
 class BaseFinanceDocument(Document):
@@ -11,7 +11,21 @@ class BaseFinanceDocument(Document):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class Wallet(BaseFinanceDocument):
+    name: str = Field(min_length=1, max_length=50)
+    balance: Decimal = Field(ge=0)
+    category: Literal["cash", "bank"]
+    bank: Optional[str] = None
 
+    @model_validator(mode="after")
+    def validate_bank_field(self) -> "Wallet":
+        if self.category == "bank" and not self.bank:
+            raise ValueError("bank is required when category is 'bank'")
+        if self.category == "cash":
+            self.bank = None
+        return self
+    class Settings:
+        name = "wallets"
 class Subscription(BaseFinanceDocument):
     brand_name: str = Field(min_length=2, max_length=50)
     billing_cycle: Literal["monthly", "yearly"]
