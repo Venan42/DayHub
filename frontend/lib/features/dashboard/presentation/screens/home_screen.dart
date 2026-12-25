@@ -35,7 +35,6 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
 
-            // Grid de acesso rápido
             GridView.count(
               crossAxisCount: MediaQuery.of(context).size.width >= 900 ? 4 : 2,
               shrinkWrap: true,
@@ -71,7 +70,6 @@ class HomeScreen extends ConsumerWidget {
             Text('RESUMO DO MÊS', style: Theme.of(context).textTheme.labelMedium),
             const SizedBox(height: 12),
 
-            // Placeholder — substituído por dados reais na Fase 3 (módulo financeiro)
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
