@@ -1,8 +1,9 @@
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+
 from beanie import init_beanie
 from litestar import Litestar
-from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import AsyncMongoClient
 
 from app.config import settings
 
@@ -12,7 +13,7 @@ DATABASE_NAME = settings.database_name
 
 @asynccontextmanager
 async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
-    client = AsyncIOMotorClient(MONGO_URL)
+    client = AsyncMongoClient(MONGO_URL)
     database = client[DATABASE_NAME]
 
     await init_beanie(
@@ -22,4 +23,4 @@ async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
 
     yield
 
-    client.close()
+    await client.close()

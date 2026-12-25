@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -19,7 +19,7 @@ def make_token_dto():
                 id="507f1f77bcf86cd799439011",
                 name="John Doe",
                 email=email,
-                created_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
             ),
         )
 
@@ -77,7 +77,7 @@ def test_get_me_endpoint_returns_current_user(mock_decode_token, mock_user_get, 
     fake_user.id = "507f1f77bcf86cd799439011"
     fake_user.name = "John Doe"
     fake_user.email = "user@example.com"
-    fake_user.created_at = datetime.now(timezone.utc)
+    fake_user.created_at = datetime.now(UTC)
 
     mock_decode_token.return_value = {"sub": "507f1f77bcf86cd799439011"}
     mock_user_get.return_value = fake_user

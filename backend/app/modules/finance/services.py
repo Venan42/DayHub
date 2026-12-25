@@ -1,14 +1,13 @@
-from app.modules.finance.models import (
-    Income,
-    Outcome,
-    PiggyBank,
-    Subscription,
-    Wallet,
-)
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal
+
 from beanie import PydanticObjectId
-from datetime import datetime, timezone
+
+from app.modules.finance.models import (
+    Wallet,
+)
+
 
 class FinanceServices:
     @staticmethod
@@ -64,7 +63,7 @@ class FinanceServices:
             raise ValueError("Wallet not found")
         
         wallet.balance += amount
-        wallet.updated_at = datetime.now(timezone.utc)
+        wallet.updated_at = datetime.now(UTC)
 
         await wallet.save()
         return wallet
@@ -91,7 +90,7 @@ class FinanceServices:
             raise ValueError("Amount to subtract is bigger than balance in the wallet.")
 
         wallet.balance -= amount
-        wallet.updated_at = datetime.now(timezone.utc)
+        wallet.updated_at = datetime.now(UTC)
 
         await wallet.save()
         return wallet

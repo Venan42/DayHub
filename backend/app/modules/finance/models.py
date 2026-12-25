@@ -1,21 +1,21 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal, Optional, Annotated
+from typing import Annotated, Literal
 
-from beanie import Document, PydanticObjectId, Indexed
+from beanie import Document, Indexed, PydanticObjectId
 from pydantic import Field, model_validator
 
 
 class BaseFinanceDocument(Document):
     user_id: Annotated[PydanticObjectId, Indexed()]
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 class Wallet(BaseFinanceDocument):
     name: str = Field(min_length=1, max_length=50)
     balance: Decimal = Field(ge=0)
     category: Literal["cash", "bank"]
-    bank: Optional[str] = None
+    bank: str | None = None
 
     @model_validator(mode="after")
     def validate_bank_field(self) -> "Wallet":
@@ -38,10 +38,10 @@ class Subscription(BaseFinanceDocument):
 
 
 class Outcome(BaseFinanceDocument):
-    description: Optional[str] = None
+    description: str | None = None
     amount: Decimal = Field(gt=0)
-    money_to: Optional[str] = None
-    category: Optional[str] = None
+    money_to: str | None = None
+    category: str | None = None
     date: datetime
 
     class Settings:
@@ -49,10 +49,10 @@ class Outcome(BaseFinanceDocument):
 
 
 class Income(BaseFinanceDocument):
-    description: Optional[str] = None
+    description: str | None = None
     amount: Decimal = Field(gt=0)
     money_from: str
-    category: Optional[str] = None
+    category: str | None = None
     date: datetime
 
     class Settings:
@@ -61,8 +61,8 @@ class Income(BaseFinanceDocument):
 
 class PiggyBank(BaseFinanceDocument):
     name: str
-    objective: Optional[Decimal] = Field(default=None, gt=0)
-    get_until: Optional[datetime] = None
+    objective: Decimal | None = Field(default=None, gt=0)
+    get_until: datetime | None = None
     stored: Decimal = Field(ge=0)
 
     class Settings:

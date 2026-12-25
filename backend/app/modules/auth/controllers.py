@@ -1,7 +1,6 @@
-from typing import Annotated
 from litestar import Controller, get, post
-from litestar.di import Provide
-from litestar.params import Dependency
+from litestar.di import NamedDependency, Provide
+from litestar.params import SkipValidation
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED
 
 from app.modules.auth.dependencies import provide_current_user
@@ -29,7 +28,7 @@ class AuthController(Controller):
 
     @get(path="/me", status_code=HTTP_200_OK)
     async def get_me(
-        self, current_user: Annotated[User, Dependency(skip_validation=True)]
+        self, current_user: SkipValidation[NamedDependency[User]]
     ) -> UserResponseDTO:
         return UserResponseDTO(
             id=str(current_user.id),

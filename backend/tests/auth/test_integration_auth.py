@@ -1,10 +1,9 @@
 import os
-from typing import cast
+
 import pytest
 import pytest_asyncio
 from beanie import init_beanie
-from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo.asynchronous.database import AsyncDatabase
+from pymongo import AsyncMongoClient
 
 from app.modules.auth.models import User
 from app.modules.auth.schemas import UserLoginDTO, UserRegisterDTO
@@ -16,7 +15,7 @@ TEST_DATABASE_NAME = os.environ.get("TEST_DATABASE_NAME","dayhub_test")
 
 @pytest_asyncio.fixture
 async def test_db():
-    client = AsyncIOMotorClient(TEST_MONGO_URL)
+    client = AsyncMongoClient(TEST_MONGO_URL)
     database = client[TEST_DATABASE_NAME]
 
     await init_beanie(
@@ -28,7 +27,7 @@ async def test_db():
     yield database
     await User.delete_all()
 
-    client.close()
+    await client.close()
 
 @pytest.mark.asyncio
 async def test_register_persists_user_in_mongodb(test_db):

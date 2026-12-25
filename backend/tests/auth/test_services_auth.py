@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -17,7 +17,7 @@ def make_fake_user(
     fake_user.name = "John Doe"
     fake_user.email = email
     fake_user.password_hash = password_hash
-    fake_user.created_at = datetime.now(timezone.utc)
+    fake_user.created_at = datetime.now(UTC)
     return fake_user
 
 

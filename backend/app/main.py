@@ -1,16 +1,15 @@
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from beanie import init_beanie
 from litestar import Litestar
 from litestar.config.cors import CORSConfig
-from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import AsyncMongoClient
 
 from app.config import settings
 from app.modules.auth.controllers import AuthController
 from app.modules.auth.models import User
-from app.modules.finance.models import Subscription, PiggyBank, Income, Outcome, Wallet
-
+from app.modules.finance.models import Income, Outcome, PiggyBank, Subscription, Wallet
 
 cors_config = CORSConfig(
     allow_origins=["*"],
@@ -21,7 +20,7 @@ cors_config = CORSConfig(
 
 @asynccontextmanager
 async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
-    client = AsyncIOMotorClient(settings.mongo_url)
+    client = AsyncMongoClient(settings.mongo_url)
     database = client[settings.database_name]
 
     await init_beanie(
@@ -38,7 +37,7 @@ async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
 
     yield
 
-    client.close()
+    await client.close()
 
 
 app = Litestar(
