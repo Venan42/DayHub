@@ -1,7 +1,8 @@
+name: dayhub
+
 services:
   mongo:
     image: mongo:7
-    container_name: mongo-hub
     ports:
       - "27017:27017"
     volumes:
@@ -9,3 +10,5 @@ services:
 
 volumes:
   dayhub_mongo_data:
+    external: true
+    name: backend_dayhub_mongo_data
