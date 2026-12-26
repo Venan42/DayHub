@@ -11,7 +11,15 @@ from pydantic import ValidationError
 from pymongo import AsyncMongoClient
 
 from app.modules.finance.exceptions import ObjectNotFoundError
-from app.modules.finance.models import Income, Outcome, PiggyBank, Subscription, Wallet
+from app.modules.finance.models import (
+    CreditCard,
+    CreditCardInvoice,
+    Income,
+    Outcome,
+    PiggyBank,
+    Subscription,
+    Wallet,
+)
 from app.modules.finance.repositories.income_repository import IncomeRepository
 from app.modules.finance.repositories.outcome_repository import OutcomeRepository
 from app.modules.finance.repositories.piggy_bank_repository import PiggyBankRepository
@@ -32,7 +40,15 @@ async def finance_db():
         database = client[database_name]
         await init_beanie(
             database=database,
-            document_models=[Income, Outcome, PiggyBank, Subscription, Wallet],
+            document_models=[
+                CreditCard,
+                CreditCardInvoice,
+                Income,
+                Outcome,
+                PiggyBank,
+                Subscription,
+                Wallet,
+            ],
         )
         yield database
     finally:
