@@ -9,7 +9,15 @@ from pymongo import AsyncMongoClient
 from app.config import settings
 from app.modules.auth.controllers import AuthController
 from app.modules.auth.models import User
-from app.modules.finance.models import Income, Outcome, PiggyBank, Subscription, Wallet
+from app.modules.finance.models import (
+    CreditCard,
+    CreditCardInvoice,
+    Income,
+    Outcome,
+    PiggyBank,
+    Subscription,
+    Wallet,
+)
 
 cors_config = CORSConfig(
     allow_origins=["*"],
@@ -28,6 +36,8 @@ async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
         document_models=[
             User,
             Wallet,
+            CreditCard,
+            CreditCardInvoice,
             Subscription,
             PiggyBank,
             Income,
