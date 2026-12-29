@@ -5,7 +5,7 @@ from typing import ClassVar, Literal
 from beanie import PydanticObjectId
 from litestar import Controller, delete, get, post, put
 from litestar.di import NamedDependency, Provide
-from litestar.params import SkipValidation
+from litestar.params import FromPath, FromQuery, SkipValidation
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CONTENT
 
 from app.modules.auth.dependencies import provide_current_user
@@ -97,13 +97,13 @@ class FinanceController(Controller):
     async def search_credit_cards(
         self,
         current_user: SkipValidation[NamedDependency[User]],
-        name: str | None = None,
-        bank: str | None = None,
-        limit: Decimal | None = None,
-        closing_day: int | None = None,
-        due_day: int | None = None,
-        last_four: str | None = None,
-        expiration_date: date | None = None,
+        name: FromQuery[str | None] = None,
+        bank: FromQuery[str | None] = None,
+        limit: FromQuery[Decimal | None] = None,
+        closing_day: FromQuery[int | None] = None,
+        due_day: FromQuery[int | None] = None,
+        last_four: FromQuery[str | None] = None,
+        expiration_date: FromQuery[date | None] = None,
     ) -> list[CreditCardResponse]:
         user_id = current_user.id
         if user_id is None:
@@ -146,7 +146,7 @@ class FinanceController(Controller):
     @put(path="/credit-cards/{credit_card_id:str}", status_code=HTTP_200_OK)
     async def update_credit_card(
         self,
-        credit_card_id: str,
+        credit_card_id: FromPath[str],
         data: CreateCreditCard,
         current_user: SkipValidation[NamedDependency[User]],
     ) -> CreditCardResponse:
@@ -175,7 +175,7 @@ class FinanceController(Controller):
     )
     async def delete_credit_card(
         self,
-        credit_card_id: str,
+        credit_card_id: FromPath[str],
         current_user: SkipValidation[NamedDependency[User]],
     ) -> None:
         user_id = current_user.id
@@ -192,10 +192,10 @@ class FinanceController(Controller):
     async def search_piggy_banks(
         self,
         current_user: SkipValidation[NamedDependency[User]],
-        name: str | None = None,
-        stored: Decimal | None = None,
-        objective: Decimal | None = None,
-        get_until: datetime | None = None,
+        name: FromQuery[str | None] = None,
+        stored: FromQuery[Decimal | None] = None,
+        objective: FromQuery[Decimal | None] = None,
+        get_until: FromQuery[datetime | None] = None,
     ) -> list[PiggyBankResponse]:
         user_id = current_user.id
         if user_id is None:
@@ -232,7 +232,7 @@ class FinanceController(Controller):
     @put(path="/piggy-banks/{piggy_bank_id:str}", status_code=HTTP_200_OK)
     async def update_piggy_bank(
         self,
-        piggy_bank_id: str,
+        piggy_bank_id: FromPath[str],
         data: CreatePiggyBank,
         current_user: SkipValidation[NamedDependency[User]],
     ) -> PiggyBankResponse:
@@ -258,7 +258,7 @@ class FinanceController(Controller):
     )
     async def delete_piggy_bank(
         self,
-        piggy_bank_id: str,
+        piggy_bank_id: FromPath[str],
         current_user: SkipValidation[NamedDependency[User]],
     ) -> None:
         user_id = current_user.id
@@ -275,11 +275,11 @@ class FinanceController(Controller):
     async def search_subscriptions(
         self,
         current_user: SkipValidation[NamedDependency[User]],
-        brand_name: str | None = None,
-        amount: Decimal | None = None,
-        billing_cycle: Literal["monthly", "yearly"] | None = None,
-        date_assigned: datetime | None = None,
-        is_active: bool | None = None,
+        brand_name: FromQuery[str | None] = None,
+        amount: FromQuery[Decimal | None] = None,
+        billing_cycle: FromQuery[Literal["monthly", "yearly"] | None] = None,
+        date_assigned: FromQuery[datetime | None] = None,
+        is_active: FromQuery[bool | None] = None,
     ) -> list[SubscriptionResponse]:
         user_id = current_user.id
         if user_id is None:
@@ -318,7 +318,7 @@ class FinanceController(Controller):
     @put(path="/subscriptions/{subscription_id:str}", status_code=HTTP_200_OK)
     async def update_subscription(
         self,
-        subscription_id: str,
+        subscription_id: FromPath[str],
         data: CreateSubscription,
         current_user: SkipValidation[NamedDependency[User]],
     ) -> SubscriptionResponse:
@@ -345,7 +345,7 @@ class FinanceController(Controller):
     )
     async def delete_subscription(
         self,
-        subscription_id: str,
+        subscription_id: FromPath[str],
         current_user: SkipValidation[NamedDependency[User]],
     ) -> None:
         user_id = current_user.id
