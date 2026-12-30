@@ -1,9 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/errors/error_mapper.dart';
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/finance_providers.dart';
@@ -322,12 +320,8 @@ String _formatCurrency(String amount) {
 
 String _errorMessage(Object error) {
   if (error is Failure) return error.message;
-  if (error is DioException) return ErrorMapper.fromDioException(error).message;
   if (error is FormatException) {
     return 'O servidor retornou dados financeiros inválidos.';
-  }
-  if (error is StateError) {
-    return 'Sua sessão não está disponível. Entre novamente.';
   }
   return 'Não foi possível carregar o resumo financeiro.';
 }

@@ -1,10 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../domain/entities/finance_summary.dart';
+import '../../../../core/errors/failure.dart';
+import '../models/finance_summary_model.dart';
 
 abstract interface class FinanceRemoteDataSource {
-  Future<FinanceSummary> getSummary();
+  Future<FinanceSummaryModel> getSummary();
 }
 
 class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
@@ -16,10 +17,12 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   final FlutterSecureStorage _storage;
 
   @override
-  Future<FinanceSummary> getSummary() async {
+  Future<FinanceSummaryModel> getSummary() async {
     final token = await _storage.read(key: _tokenKey);
     if (token == null || token.isEmpty) {
-      throw StateError('Nenhum token de autenticação encontrado.');
+      throw const UnauthorizedFailure(
+        'Sua sessão não está disponível. Entre novamente.',
+      );
     }
 
     final options = Options(headers: {'Authorization': 'Bearer $token'});
@@ -29,17 +32,10 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
       _dio.get('/finance/yearly-subscriptions', options: options),
     ]);
 
-    return FinanceSummary(
-      totalBalance: _totalFromResponse(responses[0].data),
-      monthlySubscriptionCost: _totalFromResponse(responses[1].data),
-      yearlySubscriptionCost: _totalFromResponse(responses[2].data),
-    );
-  }
-
-  String _totalFromResponse(dynamic data) {
-    if (data is! Map<String, dynamic> || data['total_money'] is! String) {
-      throw const FormatException('Resposta financeira inválida.');
-    }
-    return data['total_money'] as String;
+    return FinanceSummaryModel.fromJson({
+      'total_balance': responses[0].data,
+      'monthly_subscription_cost': responses[1].data,
+      'yearly_subscription_cost': responses[2].data,
+    });
   }
 }
