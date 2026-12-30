@@ -8,6 +8,7 @@ import '../../data/repositories/finance_repository_impl.dart';
 import '../../domain/entities/finance_summary.dart';
 import '../../domain/entities/finance_subscription.dart';
 import '../../domain/entities/finance_transaction.dart';
+import '../../domain/entities/credit_card.dart';
 import '../../domain/entities/piggy_bank.dart';
 import '../../domain/entities/wallet.dart';
 import '../../domain/repositories/finance_repository.dart';
@@ -65,3 +66,9 @@ final financeSubscriptionsProvider =
         () => ref.watch(financeRepositoryProvider).getSubscriptions(),
       );
     });
+
+final financeCreditCardsProvider = FutureProvider<List<CreditCard>>((ref) {
+  return financeRequest(
+    () => ref.watch(financeRepositoryProvider).getCreditCards(),
+  );
+});

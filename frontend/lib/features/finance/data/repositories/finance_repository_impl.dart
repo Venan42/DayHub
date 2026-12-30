@@ -1,6 +1,7 @@
 import '../../domain/entities/finance_summary.dart';
 import '../../domain/entities/finance_subscription.dart';
 import '../../domain/entities/finance_transaction.dart';
+import '../../domain/entities/credit_card.dart';
 import '../../domain/entities/piggy_bank.dart';
 import '../../domain/entities/wallet.dart';
 import '../../domain/repositories/finance_repository.dart';
@@ -98,6 +99,58 @@ class FinanceRepositoryImpl implements FinanceRepository {
       amount: amount,
     );
     return subscription.toEntity();
+  }
+
+  @override
+  Future<List<CreditCard>> getCreditCards() async {
+    final cards = await _remoteDataSource.getCreditCards();
+    return cards.map((card) => card.toEntity()).toList();
+  }
+
+  @override
+  Future<CreditCard> createCreditCard({
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
+  }) async {
+    final card = await _remoteDataSource.createCreditCard(
+      name: name,
+      bank: bank,
+      limit: limit,
+      closingDay: closingDay,
+      dueDay: dueDay,
+      lastFour: lastFour,
+      expirationDate: expirationDate,
+    );
+    return card.toEntity();
+  }
+
+  @override
+  Future<CreditCard> updateCreditCard({
+    required String id,
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
+  }) async {
+    final card = await _remoteDataSource.updateCreditCard(
+      id: id,
+      name: name,
+      bank: bank,
+      limit: limit,
+      closingDay: closingDay,
+      dueDay: dueDay,
+      lastFour: lastFour,
+      expirationDate: expirationDate,
+    );
+    return card.toEntity();
   }
 
   @override

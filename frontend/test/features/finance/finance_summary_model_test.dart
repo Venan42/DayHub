@@ -1,4 +1,5 @@
 import 'package:frontend/features/finance/data/models/finance_transaction_model.dart';
+import 'package:frontend/features/finance/data/models/credit_card_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/features/finance/data/models/finance_summary_model.dart';
 import 'package:frontend/features/finance/data/models/finance_subscription_model.dart';
@@ -93,5 +94,23 @@ void main() {
     expect(piggyBank.objective, '1000.00');
     expect(subscription.brandName, 'Streaming');
     expect(subscription.isActive, isTrue);
+  });
+
+  test('maps credit card API response into its domain entity', () {
+    final card = CreditCardModel.fromJson({
+      'id': 'card-1',
+      'name': 'Cartão principal',
+      'bank': 'Banco',
+      'limit': '5000.00',
+      'closing_day': 10,
+      'due_day': 17,
+      'last_four': '1234',
+      'expiration_date': '2028-12-31',
+    }).toEntity();
+
+    expect(card.id, 'card-1');
+    expect(card.limit, '5000.00');
+    expect(card.lastFour, '1234');
+    expect(card.expirationDate, DateTime(2028, 12, 31));
   });
 }

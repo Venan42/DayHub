@@ -1,6 +1,7 @@
 import '../entities/finance_summary.dart';
 import '../entities/finance_subscription.dart';
 import '../entities/finance_transaction.dart';
+import '../entities/credit_card.dart';
 import '../entities/piggy_bank.dart';
 import '../entities/wallet.dart';
 
@@ -39,6 +40,29 @@ abstract interface class FinanceRepository {
     required String brandName,
     required String billingCycle,
     required String amount,
+  });
+
+  Future<List<CreditCard>> getCreditCards();
+
+  Future<CreditCard> createCreditCard({
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
+  });
+
+  Future<CreditCard> updateCreditCard({
+    required String id,
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
   });
 
   Future<void> addMoney({

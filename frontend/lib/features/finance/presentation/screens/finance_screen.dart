@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/entities/finance_transaction.dart';
 import '../providers/finance_providers.dart';
 import '../utils/finance_presentation_helpers.dart';
 import '../widgets/finance_operation_dialogs.dart';
+import '../widgets/finance_transaction_list.dart';
 
 class FinanceScreen extends ConsumerWidget {
   const FinanceScreen({super.key});
@@ -104,7 +104,10 @@ class FinanceScreen extends ConsumerWidget {
                       onRetry: () =>
                           ref.invalidate(financeTransactionsProvider),
                     ),
-                    data: _buildTransactions,
+                    data: (items) => FinanceTransactionList(
+                      transactions: items,
+                      limit: 10,
+                    ),
                   ),
                   const SizedBox(height: 32),
                   Text(
@@ -156,99 +159,6 @@ class FinanceScreen extends ConsumerWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-  Widget _buildTransactions(List<FinanceTransaction> transactions) {
-    final incomeTotal = sumFinanceCurrency(
-      transactions
-          .where((item) => item.type == FinanceTransactionType.income)
-          .map((item) => item.amount),
-    );
-    final outcomeTotal = sumFinanceCurrency(
-      transactions
-          .where((item) => item.type == FinanceTransactionType.outcome)
-          .map((item) => item.amount),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _TransactionTotal(
-              label: 'ENTRADAS',
-              amount: incomeTotal,
-              icon: Icons.south_west,
-            ),
-            _TransactionTotal(
-              label: 'SAÍDAS',
-              amount: outcomeTotal,
-              icon: Icons.north_east,
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (transactions.isEmpty)
-          const Text('Ainda não há movimentações registradas.')
-        else
-          for (final transaction in transactions.take(10))
-            _TransactionTile(transaction: transaction),
-      ],
-    );
-  }
-}
-
-class _TransactionTotal extends StatelessWidget {
-  const _TransactionTotal({
-    required this.label,
-    required this.amount,
-    required this.icon,
-  });
-
-  final String label;
-  final String amount;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 220,
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(icon),
-        title: Text(label, style: Theme.of(context).textTheme.labelSmall),
-        subtitle: Text(amount, style: Theme.of(context).textTheme.titleMedium),
-      ),
-    );
-  }
-}
-
-class _TransactionTile extends StatelessWidget {
-  const _TransactionTile({required this.transaction});
-
-  final FinanceTransaction transaction;
-
-  @override
-  Widget build(BuildContext context) {
-    final isIncome = transaction.type == FinanceTransactionType.income;
-    final title = transaction.description?.isNotEmpty == true
-        ? transaction.description!
-        : transaction.counterparty ?? (isIncome ? 'Entrada' : 'Saída');
-
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(isIncome ? Icons.south_west : Icons.north_east),
-      title: Text(title),
-      subtitle: Text(
-        '${transaction.category ?? 'Sem categoria'} · '
-        '${transaction.date.toLocal().toString().substring(0, 10)}',
-      ),
-      trailing: Text(
-        '${isIncome ? '+' : '-'}${formatFinanceCurrency(transaction.amount)}',
-        style: Theme.of(context).textTheme.titleSmall,
       ),
     );
   }

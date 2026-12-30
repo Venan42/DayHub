@@ -5,6 +5,7 @@ import '../../../../core/errors/failure.dart';
 import '../models/finance_transaction_model.dart';
 import '../models/finance_summary_model.dart';
 import '../models/finance_subscription_model.dart';
+import '../models/credit_card_model.dart';
 import '../models/wallet_model.dart';
 import '../models/piggy_bank_model.dart';
 
@@ -43,6 +44,29 @@ abstract interface class FinanceRemoteDataSource {
     required String brandName,
     required String billingCycle,
     required String amount,
+  });
+
+  Future<List<CreditCardModel>> getCreditCards();
+
+  Future<CreditCardModel> createCreditCard({
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
+  });
+
+  Future<CreditCardModel> updateCreditCard({
+    required String id,
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
   });
 
   Future<void> addMoney({
@@ -217,6 +241,68 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }
 
   @override
+  Future<List<CreditCardModel>> getCreditCards() async {
+    final response = await _dio.get(
+      '/finance/credit-cards',
+      options: await _authorizedOptions(),
+    );
+    return _parseList(response.data, CreditCardModel.fromJson);
+  }
+
+  @override
+  Future<CreditCardModel> createCreditCard({
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
+  }) async {
+    final response = await _dio.post(
+      '/finance/credit-cards',
+      options: await _authorizedOptions(),
+      data: _creditCardPayload(
+        name: name,
+        bank: bank,
+        limit: limit,
+        closingDay: closingDay,
+        dueDay: dueDay,
+        lastFour: lastFour,
+        expirationDate: expirationDate,
+      ),
+    );
+    return CreditCardModel.fromJson(_parseObject(response.data));
+  }
+
+  @override
+  Future<CreditCardModel> updateCreditCard({
+    required String id,
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
+  }) async {
+    final response = await _dio.put(
+      '/finance/credit-cards/$id',
+      options: await _authorizedOptions(),
+      data: _creditCardPayload(
+        name: name,
+        bank: bank,
+        limit: limit,
+        closingDay: closingDay,
+        dueDay: dueDay,
+        lastFour: lastFour,
+        expirationDate: expirationDate,
+      ),
+    );
+    return CreditCardModel.fromJson(_parseObject(response.data));
+  }
+
+  @override
   Future<void> addMoney({
     required String walletId,
     required String amount,
@@ -299,5 +385,25 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
       throw const FormatException('A API retornou um objeto inválido.');
     }
     return data;
+  }
+
+  Map<String, dynamic> _creditCardPayload({
+    required String name,
+    required String bank,
+    required String limit,
+    required int closingDay,
+    required int dueDay,
+    required String lastFour,
+    required DateTime expirationDate,
+  }) {
+    return {
+      'name': name,
+      'bank': bank,
+      'limit': limit,
+      'closing_day': closingDay,
+      'due_day': dueDay,
+      'last_four': lastFour,
+      'expiration_date': expirationDate.toIso8601String().substring(0, 10),
+    };
   }
 }
