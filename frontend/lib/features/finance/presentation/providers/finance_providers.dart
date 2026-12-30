@@ -6,7 +6,17 @@ import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/finance_remote_data_source.dart';
 import '../../data/repositories/finance_repository_impl.dart';
 import '../../domain/entities/finance_summary.dart';
+import '../../domain/entities/finance_transaction.dart';
+import '../../domain/entities/wallet.dart';
 import '../../domain/repositories/finance_repository.dart';
+
+Future<T> financeRequest<T>(Future<T> Function() request) async {
+  try {
+    return await request();
+  } on DioException catch (error, stackTrace) {
+    Error.throwWithStackTrace(ErrorMapper.fromDioException(error), stackTrace);
+  }
+}
 
 final financeRemoteDataSourceProvider = Provider<FinanceRemoteDataSource>((
   ref,
@@ -22,9 +32,21 @@ final financeRepositoryProvider = Provider<FinanceRepository>((ref) {
 });
 
 final financeSummaryProvider = FutureProvider<FinanceSummary>((ref) async {
-  try {
-    return await ref.watch(financeRepositoryProvider).getSummary();
-  } on DioException catch (error, stackTrace) {
-    Error.throwWithStackTrace(ErrorMapper.fromDioException(error), stackTrace);
-  }
+  return financeRequest(
+    () => ref.watch(financeRepositoryProvider).getSummary(),
+  );
+});
+
+final financeTransactionsProvider = FutureProvider<List<FinanceTransaction>>((
+  ref,
+) {
+  return financeRequest(
+    () => ref.watch(financeRepositoryProvider).getTransactions(),
+  );
+});
+
+final financeWalletsProvider = FutureProvider<List<Wallet>>((ref) {
+  return financeRequest(
+    () => ref.watch(financeRepositoryProvider).getWallets(),
+  );
 });

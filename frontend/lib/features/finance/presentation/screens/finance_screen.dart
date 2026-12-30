@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/finance_transaction.dart';
 import '../providers/finance_providers.dart';
+import '../widgets/finance_operation_dialogs.dart';
 
 class FinanceScreen extends ConsumerWidget {
   const FinanceScreen({super.key});
@@ -12,6 +14,7 @@ class FinanceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(financeSummaryProvider);
+    final transactions = ref.watch(financeTransactionsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -22,8 +25,14 @@ class FinanceScreen extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
             child: RefreshIndicator(
-              onRefresh: () =>
+              onRefresh: () async {
+                await Future.wait([
                   ref.refresh(financeSummaryProvider.future).then<void>((_) {}),
+                  ref
+                      .refresh(financeTransactionsProvider.future)
+                      .then<void>((_) {}),
+                ]);
+              },
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
@@ -52,6 +61,50 @@ class FinanceScreen extends ConsumerWidget {
                       yearlySubscriptions: data.yearlySubscriptionCost,
                       isDark: isDark,
                     ),
+                  ),
+                  const SizedBox(height: 20),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () =>
+                            showFinanceMoneyDialog(context, isIncome: true),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Entrada'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            showFinanceMoneyDialog(context, isIncome: false),
+                        icon: const Icon(Icons.remove),
+                        label: const Text('Saída'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => showIncomeSeparationDialog(context),
+                        icon: const Icon(Icons.pie_chart_outline),
+                        label: const Text('Separar renda'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'MOVIMENTAÇÕES',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  transactions.when(
+                    loading: () => const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                    error: (error, _) => _SummaryError(
+                      message: _errorMessage(error),
+                      onRetry: () =>
+                          ref.invalidate(financeTransactionsProvider),
+                    ),
+                    data: _buildTransactions,
                   ),
                   const SizedBox(height: 32),
                   Text(
@@ -97,6 +150,102 @@ class FinanceScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTransactions(List<FinanceTransaction> transactions) {
+    final incomeTotal = transactions
+        .where((item) => item.type == FinanceTransactionType.income)
+        .fold<double>(
+          0,
+          (total, item) => total + (double.tryParse(item.amount) ?? 0),
+        );
+    final outcomeTotal = transactions
+        .where((item) => item.type == FinanceTransactionType.outcome)
+        .fold<double>(
+          0,
+          (total, item) => total + (double.tryParse(item.amount) ?? 0),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            _TransactionTotal(
+              label: 'ENTRADAS',
+              amount: _formatCurrency(incomeTotal.toStringAsFixed(2)),
+              icon: Icons.south_west,
+            ),
+            _TransactionTotal(
+              label: 'SAÍDAS',
+              amount: _formatCurrency(outcomeTotal.toStringAsFixed(2)),
+              icon: Icons.north_east,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (transactions.isEmpty)
+          const Text('Ainda não há movimentações registradas.')
+        else
+          for (final transaction in transactions.take(10))
+            _TransactionTile(transaction: transaction),
+      ],
+    );
+  }
+}
+
+class _TransactionTotal extends StatelessWidget {
+  const _TransactionTotal({
+    required this.label,
+    required this.amount,
+    required this.icon,
+  });
+
+  final String label;
+  final String amount;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 220,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon),
+        title: Text(label, style: Theme.of(context).textTheme.labelSmall),
+        subtitle: Text(amount, style: Theme.of(context).textTheme.titleMedium),
+      ),
+    );
+  }
+}
+
+class _TransactionTile extends StatelessWidget {
+  const _TransactionTile({required this.transaction});
+
+  final FinanceTransaction transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.type == FinanceTransactionType.income;
+    final title = transaction.description?.isNotEmpty == true
+        ? transaction.description!
+        : transaction.counterparty ?? (isIncome ? 'Entrada' : 'Saída');
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(isIncome ? Icons.south_west : Icons.north_east),
+      title: Text(title),
+      subtitle: Text(
+        '${transaction.category ?? 'Sem categoria'} · '
+        '${transaction.date.toLocal().toString().substring(0, 10)}',
+      ),
+      trailing: Text(
+        '${isIncome ? '+' : '-'}${_formatCurrency(transaction.amount)}',
+        style: Theme.of(context).textTheme.titleSmall,
       ),
     );
   }

@@ -1,5 +1,8 @@
+import 'package:frontend/features/finance/data/models/finance_transaction_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/features/finance/data/models/finance_summary_model.dart';
+import 'package:frontend/features/finance/data/models/wallet_model.dart';
+import 'package:frontend/features/finance/domain/entities/finance_transaction.dart';
 
 void main() {
   test('maps finance API totals into the domain entity', () {
@@ -25,5 +28,45 @@ void main() {
       }),
       throwsFormatException,
     );
+  });
+
+  test('maps income and outcome transactions into typed domain entities', () {
+    final income = FinanceTransactionModel.fromJson({
+      'id': 'income-1',
+      'transaction_type': 'income',
+      'amount': '250.50',
+      'counterparty': 'Salário',
+      'category': 'work',
+      'description': 'Pagamento',
+      'date': '2026-12-01T10:00:00Z',
+    }).toEntity();
+    final outcome = FinanceTransactionModel.fromJson({
+      'id': 'outcome-1',
+      'transaction_type': 'outcome',
+      'amount': '12.30',
+      'counterparty': 'Café',
+      'category': 'food',
+      'description': null,
+      'date': '2026-12-02T10:00:00Z',
+    }).toEntity();
+
+    expect(income.type, FinanceTransactionType.income);
+    expect(income.amount, '250.50');
+    expect(outcome.type, FinanceTransactionType.outcome);
+    expect(outcome.counterparty, 'Café');
+  });
+
+  test('maps wallet API values into the wallet entity', () {
+    final wallet = WalletModel.fromJson({
+      'id': 'wallet-1',
+      'name': 'Conta principal',
+      'balance': '500.00',
+      'category': 'bank',
+      'bank': 'Banco',
+    }).toEntity();
+
+    expect(wallet.id, 'wallet-1');
+    expect(wallet.balance, '500.00');
+    expect(wallet.bank, 'Banco');
   });
 }
