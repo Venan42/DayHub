@@ -105,38 +105,38 @@ DayHub/
 
 > **Atenção (Windows):** evite colocar o projeto em um caminho com acentos ou caracteres especiais (ex: `Programação`). Isso pode causar falhas de encoding em ferramentas como o `flutter analyze`. Prefira um caminho simples, como `C:\Dev\DayHub`.
 
-### 1. Subir o MongoDB
+### 1. Subir a API e o MongoDB com Docker
 
-Com Docker (recomendado):
+Configure o arquivo de ambiente e suba os serviços:
 
 ```bash
 cd backend
-docker compose up -d
+cp .env.example .env
+# Altere JWT_SECRET_KEY no .env para um valor secreto local.
+docker compose up -d --build
 ```
 
-Isso sobe o MongoDB de desenvolvimento na porta `27017`, persistido em um volume Docker.
+Isso inicia o MongoDB de desenvolvimento na porta `27017` e a API na porta `8000`. O MongoDB usa volume Docker persistente; a API fica disponível em `http://127.0.0.1:8000`.
 
-Se preferir um MongoDB instalado localmente, garanta que o serviço esteja rodando antes do próximo passo:
+Para subir somente o MongoDB e executar a API diretamente na máquina:
 
-```powershell
-# Windows
-net start MongoDB
+```bash
+docker compose up -d mongo
 ```
 
-### 2. Configurar e rodar o backend
+### 2. Rodar o backend localmente (opcional)
 
 ```bash
 cd backend
 uv venv
 uv sync
 
-# copie o arquivo de exemplo e ajuste se necessário
-cp .env.example .env
-
+# Pare o container da API se estiver ativo para liberar a porta 8000.
+docker compose stop api
 uv run uvicorn app.main:app --reload
 ```
 
-A API sobe em `http://127.0.0.1:8000`. Se aparecer um erro `ServerSelectionTimeoutError` no boot, o MongoDB não está acessível na porta configurada — confirme o passo 1 antes de tentar novamente.
+Ao executar localmente, `MONGO_URL` em `.env` deve apontar para `mongodb://localhost:27017`. Se aparecer `ServerSelectionTimeoutError` no boot, confirme se o MongoDB está acessível.
 
 Para rodar os testes automatizados:
 

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/error_mapper.dart';
 import '../../../../core/errors/failure.dart';
@@ -54,9 +55,104 @@ class FinanceScreen extends ConsumerWidget {
                       isDark: isDark,
                     ),
                   ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'ACESSO RÁPIDO',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 650 ? 3 : 1;
+                      return GridView.count(
+                        crossAxisCount: columns,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: columns == 1 ? 4.2 : 1.8,
+                        children: const [
+                          _FinanceShortcut(
+                            title: 'Carteiras',
+                            subtitle: 'Contas e dinheiro disponível',
+                            icon: Icons.account_balance_wallet_outlined,
+                            path: '/finance/wallets',
+                          ),
+                          _FinanceShortcut(
+                            title: 'Cofrinhos',
+                            subtitle: 'Metas e valores guardados',
+                            icon: Icons.savings_outlined,
+                            path: '/finance/piggy-banks',
+                          ),
+                          _FinanceShortcut(
+                            title: 'Cartões',
+                            subtitle: 'Cartões e faturas',
+                            icon: Icons.credit_card_outlined,
+                            path: '/finance/credit-cards',
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FinanceShortcut extends StatelessWidget {
+  const _FinanceShortcut({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.path,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: isDark ? AppColors.yellowMuted : Colors.grey.shade300,
+        ),
+      ),
+      child: InkWell(
+        onTap: () => context.go(path),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
           ),
         ),
       ),
