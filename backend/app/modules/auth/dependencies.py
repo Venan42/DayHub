@@ -1,3 +1,5 @@
+from beanie import PydanticObjectId
+from bson.errors import InvalidId
 from litestar.connection import ASGIConnection
 from litestar.exceptions import HTTPException, NotFoundException
 from litestar.status_codes import HTTP_401_UNAUTHORIZED
@@ -22,15 +24,15 @@ async def provide_current_user(request: ASGIConnection) -> User:
             detail="Invalid or expired token",
         )
 
-    user_id = str(payload["sub"])
-
     try:
-        user = await User.get(user_id)
-    except Exception:
+        user_id = PydanticObjectId(str(payload["sub"]))
+    except InvalidId as exc:
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,
-            detail="Could not retrieve user context",
-        )
+            detail="Invalid or expired token",
+        ) from exc
+
+    user = await User.get(user_id)
 
     if not user:
         raise NotFoundException(detail="User not found")

@@ -1,6 +1,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from beanie import PydanticObjectId
 from litestar.exceptions import HTTPException
 
 from app.modules.auth.dependencies import provide_current_user
@@ -29,8 +30,41 @@ async def test_provide_current_user_with_valid_token_returns_user(
     result = await provide_current_user(connection)
 
     mock_decode_token.assert_called_once_with("valid.jwt.token")
-    mock_user_cls.get.assert_awaited_once_with("507f1f77bcf86cd799439011")
+    mock_user_cls.get.assert_awaited_once_with(
+        PydanticObjectId("507f1f77bcf86cd799439011")
+    )
     assert result is fake_user
+
+
+@pytest.mark.asyncio
+@patch("app.modules.auth.dependencies.decode_access_token")
+@patch("app.modules.auth.dependencies.User")
+async def test_provide_current_user_with_invalid_subject_raises_401(
+    mock_user_cls, mock_decode_token
+):
+    mock_decode_token.return_value = {"sub": "not-an-object-id"}
+    mock_user_cls.get = AsyncMock()
+    connection = make_connection("Bearer valid.jwt.token")
+
+    with pytest.raises(HTTPException) as exc_info:
+        await provide_current_user(connection)
+
+    assert exc_info.value.status_code == 401
+    mock_user_cls.get.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@patch("app.modules.auth.dependencies.decode_access_token")
+@patch("app.modules.auth.dependencies.User")
+async def test_provide_current_user_surfaces_database_errors(
+    mock_user_cls, mock_decode_token
+):
+    mock_decode_token.return_value = {"sub": "507f1f77bcf86cd799439011"}
+    mock_user_cls.get = AsyncMock(side_effect=RuntimeError("database unavailable"))
+    connection = make_connection("Bearer valid.jwt.token")
+
+    with pytest.raises(RuntimeError, match="database unavailable"):
+        await provide_current_user(connection)
 
 
 @pytest.mark.asyncio

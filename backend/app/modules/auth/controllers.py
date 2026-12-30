@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from litestar import Controller, get, post
 from litestar.di import NamedDependency, Provide
 from litestar.params import SkipValidation
@@ -16,7 +18,9 @@ from app.modules.auth.services import AuthService
 
 class AuthController(Controller):
     path = "/auth"
-    dependencies = {"current_user": Provide(provide_current_user)}
+    dependencies: ClassVar[dict[str, Provide]] = {
+        "current_user": Provide(provide_current_user)
+    }
 
     @post(path="/register", status_code=HTTP_201_CREATED)
     async def register(self, data: UserRegisterDTO) -> TokenDTO:
