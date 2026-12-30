@@ -1,5 +1,7 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../../core/theme/app_colors.dart';
 
 class CyberpunkBackground extends StatefulWidget {
@@ -43,16 +45,18 @@ class _CyberpunkBackgroundState extends State<CyberpunkBackground>
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: isDark
-                    ? [AppColors.black, const Color(0xFF161300), AppColors.black]
+                    ? [
+                        AppColors.black,
+                        const Color(0xFF161300),
+                        AppColors.black,
+                      ]
                     : [AppColors.white, const Color(0xFFFFFBE6)],
               ),
             ),
           ),
         ),
         if (isDark)
-          Positioned.fill(
-            child: CustomPaint(painter: _GridPainter()),
-          ),
+          Positioned.fill(child: CustomPaint(painter: _GridPainter())),
         if (isDark)
           AnimatedBuilder(
             animation: _controller,
@@ -68,7 +72,7 @@ class _CyberpunkBackgroundState extends State<CyberpunkBackground>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        AppColors.yellow.withOpacity(0.10 + t * 0.05),
+                        AppColors.yellow.withValues(alpha: 0.10 + t * 0.05),
                         Colors.transparent,
                       ],
                     ),
@@ -87,7 +91,7 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.yellowMuted.withOpacity(0.06)
+      ..color = AppColors.yellowMuted.withValues(alpha: 0.06)
       ..strokeWidth = 1;
 
     const spacing = 40.0;
@@ -100,7 +104,7 @@ class _GridPainter extends CustomPainter {
     }
 
     final accentPaint = Paint()
-      ..color = AppColors.yellow.withOpacity(0.04)
+      ..color = AppColors.yellow.withValues(alpha: 0.04)
       ..strokeWidth = 2;
     canvas.drawLine(
       Offset(0, size.height * 0.3),
