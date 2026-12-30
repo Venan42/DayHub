@@ -1,0 +1,237 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/errors/error_mapper.dart';
+import '../../../../core/errors/failure.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../providers/finance_providers.dart';
+
+class FinanceScreen extends ConsumerWidget {
+  const FinanceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(financeSummaryProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('FINANCEIRO')),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: RefreshIndicator(
+              onRefresh: () =>
+                  ref.refresh(financeSummaryProvider.future).then<void>((_) {}),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  Text(
+                    'Seu dinheiro, organizado.',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Acompanhe seu saldo e seus compromissos financeiros.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 24),
+                  summary.when(
+                    loading: () => const SizedBox(
+                      height: 220,
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                    error: (error, _) => _SummaryError(
+                      message: _errorMessage(error),
+                      onRetry: () => ref.invalidate(financeSummaryProvider),
+                    ),
+                    data: (data) => _SummaryContent(
+                      totalBalance: data.totalBalance,
+                      monthlySubscriptions: data.monthlySubscriptionCost,
+                      yearlySubscriptions: data.yearlySubscriptionCost,
+                      isDark: isDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryContent extends StatelessWidget {
+  const _SummaryContent({
+    required this.totalBalance,
+    required this.monthlySubscriptions,
+    required this.yearlySubscriptions,
+    required this.isDark,
+  });
+
+  final String totalBalance;
+  final String monthlySubscriptions;
+  final String yearlySubscriptions;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SummaryCard(
+          label: 'SALDO TOTAL',
+          amount: _formatCurrency(totalBalance),
+          icon: Icons.account_balance_outlined,
+          isDark: isDark,
+          highlighted: true,
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 600 ? 2 : 1;
+            final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                SizedBox(
+                  width: width,
+                  child: _SummaryCard(
+                    label: 'ASSINATURAS / MÊS',
+                    amount: _formatCurrency(monthlySubscriptions),
+                    icon: Icons.autorenew,
+                    isDark: isDark,
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: _SummaryCard(
+                    label: 'ASSINATURAS / ANO',
+                    amount: _formatCurrency(yearlySubscriptions),
+                    icon: Icons.calendar_month_outlined,
+                    isDark: isDark,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.label,
+    required this.amount,
+    required this.icon,
+    required this.isDark,
+    this.highlighted = false,
+  });
+
+  final String label;
+  final String amount;
+  final IconData icon;
+  final bool isDark;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor = highlighted
+        ? AppColors.yellow
+        : isDark
+        ? AppColors.yellowMuted
+        : Colors.grey.shade300;
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 116),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(color: borderColor, width: highlighted ? 1.5 : 1),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 28),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.labelMedium),
+                const SizedBox(height: 8),
+                Text(
+                  amount,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontSize: highlighted ? 24 : 20,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryError extends StatelessWidget {
+  const _SummaryError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 180),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.errorRed),
+        color: Theme.of(context).colorScheme.surface,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Tentar novamente'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _formatCurrency(String amount) {
+  final value = double.tryParse(amount);
+  if (value == null) return 'R\$ $amount';
+  final formatted = value.toStringAsFixed(2).split('.');
+  final groupedInteger = formatted[0].replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => '.',
+  );
+  return 'R\$ $groupedInteger,${formatted[1]}';
+}
+
+String _errorMessage(Object error) {
+  if (error is Failure) return error.message;
+  if (error is DioException) return ErrorMapper.fromDioException(error).message;
+  if (error is FormatException) {
+    return 'O servidor retornou dados financeiros inválidos.';
+  }
+  if (error is StateError) {
+    return 'Sua sessão não está disponível. Entre novamente.';
+  }
+  return 'Não foi possível carregar o resumo financeiro.';
+}

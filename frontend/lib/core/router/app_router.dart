@@ -9,7 +9,7 @@ import '../../features/auth/presentation/screens/profile_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/chat/presentation/screens/chat_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
-import '../../features/finance/presentation/screens/finance_placeholder_screen.dart';
+import '../../features/finance/presentation/screens/finance_screen.dart';
 import '../../features/modules/presentation/screens/modules_screen.dart';
 import '../navigation/app_shell.dart';
 
@@ -61,7 +61,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/finance',
-            builder: (context, state) => const FinancePlaceholderScreen(),
+            builder: (context, state) => const FinanceScreen(),
           ),
           GoRoute(
             path: '/profile',
