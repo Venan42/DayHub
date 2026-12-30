@@ -1,5 +1,7 @@
 import '../../domain/entities/finance_summary.dart';
+import '../../domain/entities/finance_subscription.dart';
 import '../../domain/entities/finance_transaction.dart';
+import '../../domain/entities/piggy_bank.dart';
 import '../../domain/entities/wallet.dart';
 import '../../domain/repositories/finance_repository.dart';
 import '../datasources/finance_remote_data_source.dart';
@@ -25,6 +27,77 @@ class FinanceRepositoryImpl implements FinanceRepository {
   Future<List<Wallet>> getWallets() async {
     final wallets = await _remoteDataSource.getWallets();
     return wallets.map((wallet) => wallet.toEntity()).toList();
+  }
+
+  @override
+  Future<Wallet> createWallet({
+    required String name,
+    required String balance,
+    required String category,
+    String? bank,
+  }) async {
+    final wallet = await _remoteDataSource.createWallet(
+      name: name,
+      balance: balance,
+      category: category,
+      bank: bank,
+    );
+    return wallet.toEntity();
+  }
+
+  @override
+  Future<List<PiggyBank>> getPiggyBanks() async {
+    final piggyBanks = await _remoteDataSource.getPiggyBanks();
+    return piggyBanks.map((piggyBank) => piggyBank.toEntity()).toList();
+  }
+
+  @override
+  Future<PiggyBank> createPiggyBank({
+    required String name,
+    required String stored,
+    String? objective,
+    DateTime? getUntil,
+  }) async {
+    final piggyBank = await _remoteDataSource.createPiggyBank(
+      name: name,
+      stored: stored,
+      objective: objective,
+      getUntil: getUntil,
+    );
+    return piggyBank.toEntity();
+  }
+
+  @override
+  Future<void> addMoneyToPiggyBank({
+    required String piggyBankId,
+    required String walletId,
+    required String amount,
+  }) {
+    return _remoteDataSource.addMoneyToPiggyBank(
+      piggyBankId: piggyBankId,
+      walletId: walletId,
+      amount: amount,
+    );
+  }
+
+  @override
+  Future<List<FinanceSubscription>> getSubscriptions() async {
+    final subscriptions = await _remoteDataSource.getSubscriptions();
+    return subscriptions.map((item) => item.toEntity()).toList();
+  }
+
+  @override
+  Future<FinanceSubscription> createSubscription({
+    required String brandName,
+    required String billingCycle,
+    required String amount,
+  }) async {
+    final subscription = await _remoteDataSource.createSubscription(
+      brandName: brandName,
+      billingCycle: billingCycle,
+      amount: amount,
+    );
+    return subscription.toEntity();
   }
 
   @override

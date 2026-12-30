@@ -6,7 +6,9 @@ import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/finance_remote_data_source.dart';
 import '../../data/repositories/finance_repository_impl.dart';
 import '../../domain/entities/finance_summary.dart';
+import '../../domain/entities/finance_subscription.dart';
 import '../../domain/entities/finance_transaction.dart';
+import '../../domain/entities/piggy_bank.dart';
 import '../../domain/entities/wallet.dart';
 import '../../domain/repositories/finance_repository.dart';
 
@@ -50,3 +52,16 @@ final financeWalletsProvider = FutureProvider<List<Wallet>>((ref) {
     () => ref.watch(financeRepositoryProvider).getWallets(),
   );
 });
+
+final financePiggyBanksProvider = FutureProvider<List<PiggyBank>>((ref) {
+  return financeRequest(
+    () => ref.watch(financeRepositoryProvider).getPiggyBanks(),
+  );
+});
+
+final financeSubscriptionsProvider =
+    FutureProvider<List<FinanceSubscription>>((ref) {
+      return financeRequest(
+        () => ref.watch(financeRepositoryProvider).getSubscriptions(),
+      );
+    });

@@ -11,6 +11,9 @@ import '../../features/chat/presentation/screens/chat_screen.dart';
 import '../../features/dashboard/presentation/screens/home_screen.dart';
 import '../../features/finance/presentation/screens/finance_screen.dart';
 import '../../features/finance/presentation/screens/finance_section_screen.dart';
+import '../../features/finance/presentation/screens/piggy_banks_screen.dart';
+import '../../features/finance/presentation/screens/subscriptions_screen.dart';
+import '../../features/finance/presentation/screens/wallets_screen.dart';
 import '../../features/modules/presentation/screens/modules_screen.dart';
 import '../navigation/app_shell.dart';
 
@@ -66,17 +69,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/finance/wallets',
-            builder: (context, state) => const FinanceSectionScreen(
-              title: 'Carteiras',
-              icon: Icons.account_balance_wallet_outlined,
-            ),
+            builder: (context, state) => const WalletsScreen(),
           ),
           GoRoute(
             path: '/finance/piggy-banks',
-            builder: (context, state) => const FinanceSectionScreen(
-              title: 'Cofrinhos',
-              icon: Icons.savings_outlined,
-            ),
+            builder: (context, state) => const PiggyBanksScreen(),
+          ),
+          GoRoute(
+            path: '/finance/subscriptions',
+            builder: (context, state) => const SubscriptionsScreen(),
           ),
           GoRoute(
             path: '/finance/credit-cards',

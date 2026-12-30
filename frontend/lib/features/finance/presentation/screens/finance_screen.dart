@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/errors/failure.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/finance_transaction.dart';
 import '../providers/finance_providers.dart';
+import '../utils/finance_presentation_helpers.dart';
 import '../widgets/finance_operation_dialogs.dart';
 
 class FinanceScreen extends ConsumerWidget {
@@ -52,7 +52,7 @@ class FinanceScreen extends ConsumerWidget {
                       child: Center(child: CircularProgressIndicator()),
                     ),
                     error: (error, _) => _SummaryError(
-                      message: _errorMessage(error),
+                      message: financeErrorMessage(error),
                       onRetry: () => ref.invalidate(financeSummaryProvider),
                     ),
                     data: (data) => _SummaryContent(
@@ -100,7 +100,7 @@ class FinanceScreen extends ConsumerWidget {
                       ),
                     ),
                     error: (error, _) => _SummaryError(
-                      message: _errorMessage(error),
+                      message: financeErrorMessage(error),
                       onRetry: () =>
                           ref.invalidate(financeTransactionsProvider),
                     ),
@@ -136,6 +136,12 @@ class FinanceScreen extends ConsumerWidget {
                             path: '/finance/piggy-banks',
                           ),
                           _FinanceShortcut(
+                            title: 'Assinaturas',
+                            subtitle: 'Serviços e cobranças recorrentes',
+                            icon: Icons.autorenew,
+                            path: '/finance/subscriptions',
+                          ),
+                          _FinanceShortcut(
                             title: 'Cartões',
                             subtitle: 'Cartões e faturas',
                             icon: Icons.credit_card_outlined,
@@ -153,20 +159,17 @@ class FinanceScreen extends ConsumerWidget {
       ),
     );
   }
-
   Widget _buildTransactions(List<FinanceTransaction> transactions) {
-    final incomeTotal = transactions
-        .where((item) => item.type == FinanceTransactionType.income)
-        .fold<double>(
-          0,
-          (total, item) => total + (double.tryParse(item.amount) ?? 0),
-        );
-    final outcomeTotal = transactions
-        .where((item) => item.type == FinanceTransactionType.outcome)
-        .fold<double>(
-          0,
-          (total, item) => total + (double.tryParse(item.amount) ?? 0),
-        );
+    final incomeTotal = sumFinanceCurrency(
+      transactions
+          .where((item) => item.type == FinanceTransactionType.income)
+          .map((item) => item.amount),
+    );
+    final outcomeTotal = sumFinanceCurrency(
+      transactions
+          .where((item) => item.type == FinanceTransactionType.outcome)
+          .map((item) => item.amount),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,12 +180,12 @@ class FinanceScreen extends ConsumerWidget {
           children: [
             _TransactionTotal(
               label: 'ENTRADAS',
-              amount: _formatCurrency(incomeTotal.toStringAsFixed(2)),
+              amount: incomeTotal,
               icon: Icons.south_west,
             ),
             _TransactionTotal(
               label: 'SAÍDAS',
-              amount: _formatCurrency(outcomeTotal.toStringAsFixed(2)),
+              amount: outcomeTotal,
               icon: Icons.north_east,
             ),
           ],
@@ -244,7 +247,7 @@ class _TransactionTile extends StatelessWidget {
         '${transaction.date.toLocal().toString().substring(0, 10)}',
       ),
       trailing: Text(
-        '${isIncome ? '+' : '-'}${_formatCurrency(transaction.amount)}',
+        '${isIncome ? '+' : '-'}${formatFinanceCurrency(transaction.amount)}',
         style: Theme.of(context).textTheme.titleSmall,
       ),
     );
@@ -327,7 +330,7 @@ class _SummaryContent extends StatelessWidget {
       children: [
         _SummaryCard(
           label: 'SALDO TOTAL',
-          amount: _formatCurrency(totalBalance),
+          amount: formatFinanceCurrency(totalBalance),
           icon: Icons.account_balance_outlined,
           isDark: isDark,
           highlighted: true,
@@ -345,7 +348,7 @@ class _SummaryContent extends StatelessWidget {
                   width: width,
                   child: _SummaryCard(
                     label: 'ASSINATURAS / MÊS',
-                    amount: _formatCurrency(monthlySubscriptions),
+                    amount: formatFinanceCurrency(monthlySubscriptions),
                     icon: Icons.autorenew,
                     isDark: isDark,
                   ),
@@ -354,7 +357,7 @@ class _SummaryContent extends StatelessWidget {
                   width: width,
                   child: _SummaryCard(
                     label: 'ASSINATURAS / ANO',
-                    amount: _formatCurrency(yearlySubscriptions),
+                    amount: formatFinanceCurrency(yearlySubscriptions),
                     icon: Icons.calendar_month_outlined,
                     isDark: isDark,
                   ),
@@ -454,23 +457,4 @@ class _SummaryError extends StatelessWidget {
       ),
     );
   }
-}
-
-String _formatCurrency(String amount) {
-  final value = double.tryParse(amount);
-  if (value == null) return 'R\$ $amount';
-  final formatted = value.toStringAsFixed(2).split('.');
-  final groupedInteger = formatted[0].replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => '.',
-  );
-  return 'R\$ $groupedInteger,${formatted[1]}';
-}
-
-String _errorMessage(Object error) {
-  if (error is Failure) return error.message;
-  if (error is FormatException) {
-    return 'O servidor retornou dados financeiros inválidos.';
-  }
-  return 'Não foi possível carregar o resumo financeiro.';
 }

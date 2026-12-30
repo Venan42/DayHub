@@ -1,22 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/errors/failure.dart';
 import '../../domain/entities/wallet.dart';
 import '../providers/finance_providers.dart';
+import '../utils/finance_presentation_helpers.dart';
 
 Future<void> showFinanceMoneyDialog(
-  BuildContext context,
-  {required bool isIncome}) {
+  BuildContext context, {
+  required bool isIncome,
+  String? initialWalletId,
+}) {
   return showDialog<void>(
     context: context,
-    builder: (context) => _MoneyOperationDialog(isIncome: isIncome),
+    builder: (context) => _MoneyOperationDialog(
+      isIncome: isIncome,
+      initialWalletId: initialWalletId,
+    ),
   );
 }
 
-Future<void> showIncomeSeparationDialog(
-  BuildContext context,
-) {
+Future<void> showIncomeSeparationDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (context) => const _IncomeSeparationDialog(),
@@ -24,9 +27,10 @@ Future<void> showIncomeSeparationDialog(
 }
 
 class _MoneyOperationDialog extends ConsumerStatefulWidget {
-  const _MoneyOperationDialog({required this.isIncome});
+  const _MoneyOperationDialog({required this.isIncome, this.initialWalletId});
 
   final bool isIncome;
+  final String? initialWalletId;
 
   @override
   ConsumerState<_MoneyOperationDialog> createState() =>
@@ -44,6 +48,12 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
   bool _isSaving = false;
 
   @override
+  void initState() {
+    super.initState();
+    _walletId = widget.initialWalletId;
+  }
+
+  @override
   void dispose() {
     _amountController.dispose();
     _counterpartyController.dispose();
@@ -56,7 +66,8 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
   Widget build(BuildContext context) {
     final title = widget.isIncome ? 'Registrar entrada' : 'Registrar saída';
     final walletsState = ref.watch(financeWalletsProvider);
-    final canChooseWallet = walletsState.asData?.value.any(
+    final canChooseWallet =
+        walletsState.asData?.value.any(
           (wallet) => double.tryParse(wallet.balance) != null,
         ) ??
         false;
@@ -65,24 +76,24 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
       content: SizedBox(
         width: 440,
         child: walletsState.when(
-              loading: () => const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: CircularProgressIndicator(),
-                ),
-              ),
-              error: (error, _) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(_errorMessage(error)),
-                  TextButton(
-                    onPressed: () => ref.invalidate(financeWalletsProvider),
-                    child: const Text('Tentar novamente'),
-                  ),
-                ],
-              ),
-              data: _buildForm,
+          loading: () => const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
             ),
+          ),
+          error: (error, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(financeErrorMessage(error)),
+              TextButton(
+                onPressed: () => ref.invalidate(financeWalletsProvider),
+                child: const Text('Tentar novamente'),
+              ),
+            ],
+          ),
+          data: _buildForm,
+        ),
       ),
       actions: [
         TextButton(
@@ -90,8 +101,7 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          onPressed:
-              _isSaving || !canChooseWallet ? null : _submit,
+          onPressed: _isSaving || !canChooseWallet ? null : _submit,
           child: _isSaving
               ? const SizedBox(
                   width: 18,
@@ -109,7 +119,9 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
         .where((wallet) => double.tryParse(wallet.balance) != null)
         .toList();
     if (eligibleWallets.isEmpty) {
-      return const Text('Cadastre uma carteira antes de registrar movimentações.');
+      return const Text(
+        'Cadastre uma carteira antes de registrar movimentações.',
+      );
     }
 
     return Form(
@@ -127,13 +139,20 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
                 ),
               ),
             DropdownButtonFormField<String>(
-              initialValue: _walletId ?? eligibleWallets.first.id,
+              isExpanded: true,
+              initialValue:
+                  eligibleWallets.any((wallet) => wallet.id == _walletId)
+                  ? _walletId
+                  : eligibleWallets.first.id,
               decoration: const InputDecoration(labelText: 'Carteira'),
               items: eligibleWallets
                   .map(
                     (wallet) => DropdownMenuItem(
                       value: wallet.id,
-                      child: Text('${wallet.name} · R\$ ${wallet.balance}'),
+                      child: Text(
+                        '${wallet.name} · R\$ ${wallet.balance}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   )
                   .toList(),
@@ -145,7 +164,7 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              validator: _validateAmount,
+              validator: validateFinanceAmount,
             ),
             TextFormField(
               controller: _counterpartyController,
@@ -181,7 +200,8 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
         ?.value
         .where((wallet) => double.tryParse(wallet.balance) != null)
         .toList();
-    final walletId = _walletId ??
+    final walletId =
+        _walletId ??
         (wallets == null || wallets.isEmpty ? null : wallets.first.id);
     if (!_formKey.currentState!.validate() || walletId == null) return;
     setState(() {
@@ -190,7 +210,7 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
     });
 
     final repository = ref.read(financeRepositoryProvider);
-    final amount = _amountController.text.trim().replaceAll(',', '.');
+    final amount = normalizeFinanceAmount(_amountController.text);
     final category = _categoryController.text.trim();
     final description = _descriptionController.text.trim();
     final counterparty = _counterpartyController.text.trim();
@@ -220,7 +240,7 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
         ..invalidate(financeWalletsProvider);
       if (mounted) Navigator.pop(context);
     } catch (error) {
-      if (mounted) setState(() => _error = _errorMessage(error));
+      if (mounted) setState(() => _error = financeErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -281,7 +301,7 @@ class _IncomeSeparationDialogState
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  validator: _validateAmount,
+                  validator: validateFinanceAmount,
                 ),
                 TextFormField(
                   controller: _sourceController,
@@ -292,7 +312,9 @@ class _IncomeSeparationDialogState
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: _category,
-                  decoration: const InputDecoration(labelText: 'Tipo de carteira'),
+                  decoration: const InputDecoration(
+                    labelText: 'Tipo de carteira',
+                  ),
                   items: const [
                     DropdownMenuItem(value: 'cash', child: Text('Dinheiro')),
                     DropdownMenuItem(value: 'bank', child: Text('Banco')),
@@ -344,34 +366,25 @@ class _IncomeSeparationDialogState
 
     try {
       await financeRequest(
-        () => ref.read(financeRepositoryProvider).separateIncome(
-          amount: _amountController.text.trim().replaceAll(',', '.'),
-          moneyFrom: _sourceController.text.trim(),
-          category: _category,
-          bank: _category == 'bank' ? _bankController.text.trim() : null,
-        ),
+        () => ref
+            .read(financeRepositoryProvider)
+            .separateIncome(
+              amount: normalizeFinanceAmount(_amountController.text),
+              moneyFrom: _sourceController.text.trim(),
+              category: _category,
+              bank: _category == 'bank' ? _bankController.text.trim() : null,
+            ),
       );
       ref
         ..invalidate(financeSummaryProvider)
         ..invalidate(financeTransactionsProvider)
-        ..invalidate(financeWalletsProvider);
+        ..invalidate(financeWalletsProvider)
+        ..invalidate(financePiggyBanksProvider);
       if (mounted) Navigator.pop(context);
     } catch (error) {
-      if (mounted) setState(() => _error = _errorMessage(error));
+      if (mounted) setState(() => _error = financeErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
   }
-}
-
-String? _validateAmount(String? value) {
-  final amount = double.tryParse((value ?? '').trim().replaceAll(',', '.'));
-  if (amount == null || amount <= 0) return 'Informe um valor maior que zero.';
-  return null;
-}
-
-String _errorMessage(Object error) {
-  if (error is Failure) return error.message;
-  if (error is FormatException) return error.message;
-  return 'Não foi possível concluir a operação.';
 }

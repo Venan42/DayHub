@@ -1,6 +1,8 @@
 import 'package:frontend/features/finance/data/models/finance_transaction_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/features/finance/data/models/finance_summary_model.dart';
+import 'package:frontend/features/finance/data/models/finance_subscription_model.dart';
+import 'package:frontend/features/finance/data/models/piggy_bank_model.dart';
 import 'package:frontend/features/finance/data/models/wallet_model.dart';
 import 'package:frontend/features/finance/domain/entities/finance_transaction.dart';
 
@@ -68,5 +70,28 @@ void main() {
     expect(wallet.id, 'wallet-1');
     expect(wallet.balance, '500.00');
     expect(wallet.bank, 'Banco');
+  });
+
+  test('maps piggy bank and subscription API responses', () {
+    final piggyBank = PiggyBankModel.fromJson({
+      'id': 'piggy-1',
+      'name': 'Viagem',
+      'stored': '120.00',
+      'objective': '1000.00',
+      'get_until': '2027-06-30T00:00:00Z',
+    }).toEntity();
+    final subscription = FinanceSubscriptionModel.fromJson({
+      'id': 'subscription-1',
+      'brand_name': 'Streaming',
+      'billing_cycle': 'monthly',
+      'amount': '29.90',
+      'date_assigned': '2026-12-01T10:00:00Z',
+      'is_active': true,
+    }).toEntity();
+
+    expect(piggyBank.stored, '120.00');
+    expect(piggyBank.objective, '1000.00');
+    expect(subscription.brandName, 'Streaming');
+    expect(subscription.isActive, isTrue);
   });
 }
