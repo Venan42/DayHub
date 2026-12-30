@@ -18,6 +18,7 @@ WALLET_ID = "507f1f77bcf86cd799439012"
 PIGGY_BANK_ID = "507f1f77bcf86cd799439013"
 CREDIT_CARD_ID = "507f1f77bcf86cd799439014"
 SUBSCRIPTION_ID = "507f1f77bcf86cd799439015"
+INVOICE_ID = "507f1f77bcf86cd799439016"
 
 CREDIT_CARD_PAYLOAD = {
     "name": "Main card",
@@ -52,6 +53,22 @@ ROUTES = (
         "WalletRepository.create_wallet",
     ),
     (
+        "search wallets",
+        "GET",
+        "/finance/wallets",
+        None,
+        200,
+        "WalletRepository.search_wallet",
+    ),
+    (
+        "search transactions",
+        "GET",
+        "/finance/transactions",
+        None,
+        200,
+        "IncomeRepository.search_income",
+    ),
+    (
         "search credit cards",
         "GET",
         "/finance/credit-cards",
@@ -82,6 +99,34 @@ ROUTES = (
         None,
         204,
         "CreditCardRepository.remove_credit_card",
+    ),
+    (
+        "search credit card invoices",
+        "GET",
+        "/finance/credit-card-invoices",
+        None,
+        200,
+        "CreditCardInvoiceRepository.search_credit_card_invoice",
+    ),
+    (
+        "register credit card purchase",
+        "POST",
+        "/finance/credit-card-purchases",
+        {
+            "credit_card_id": CREDIT_CARD_ID,
+            "qt_months": 2,
+            "amount_per_installment": "15.00",
+        },
+        204,
+        "FinanceServices.register_credit_card_purchase",
+    ),
+    (
+        "pay credit card invoice",
+        "POST",
+        f"/finance/credit-card-invoices/{INVOICE_ID}/pay",
+        {"wallet_id": WALLET_ID},
+        200,
+        "FinanceServices.pay_credit_card_invoice",
     ),
     (
         "search piggy banks",
@@ -250,13 +295,40 @@ def finance_mocks(monkeypatch):
     )
     wallet = SimpleNamespace(
         id=PydanticObjectId(WALLET_ID),
+        user_id=USER_ID,
         name="Cash",
         balance=Decimal("20.00"),
         category="cash",
         bank=None,
     )
-    income = SimpleNamespace(id=PydanticObjectId())
-    outcome = SimpleNamespace(id=PydanticObjectId())
+    income = SimpleNamespace(
+        id=PydanticObjectId(),
+        user_id=USER_ID,
+        amount=Decimal("120.00"),
+        money_from="salary",
+        category="work",
+        description="Monthly salary",
+        date=datetime(2026, 1, 2, tzinfo=UTC),
+    )
+    outcome = SimpleNamespace(
+        id=PydanticObjectId(),
+        user_id=USER_ID,
+        amount=Decimal("25.00"),
+        money_to="groceries",
+        category="food",
+        description="Market",
+        date=datetime(2026, 1, 3, tzinfo=UTC),
+    )
+    invoice = SimpleNamespace(
+        id=PydanticObjectId(INVOICE_ID),
+        user_id=USER_ID,
+        credit_card_id=PydanticObjectId(CREDIT_CARD_ID),
+        period_start=date(2026, 1, 1),
+        period_end=date(2026, 1, 31),
+        due_date=date(2026, 2, 10),
+        amount=Decimal("75.00"),
+        paid_at=datetime(2026, 2, 10, tzinfo=UTC),
+    )
 
     calls = {}
 
@@ -266,7 +338,20 @@ def finance_mocks(monkeypatch):
         calls[f"{repository.__name__}.{method}"] = mock
 
     install(finance_controllers.WalletRepository, "create_wallet", wallet)
+    install(finance_controllers.WalletRepository, "search_wallet", [wallet])
 
+    install(
+        finance_controllers.CreditCardInvoiceRepository,
+        "search_credit_card_invoice",
+        [invoice],
+    )
+    install(
+        finance_controllers.CreditCardInvoiceRepository,
+        "get_credit_card_invoice",
+        invoice,
+    )
+    install(finance_controllers.FinanceServices, "register_credit_card_purchase")
+    install(finance_controllers.FinanceServices, "pay_credit_card_invoice")
     install(
         finance_controllers.CreditCardRepository,
         "search_credit_card",
@@ -419,3 +504,92 @@ def test_finance_routes_return_error_when_operation_fails(
 
     assert response.status_code == 404, response.text
     finance_mocks[failing_call].assert_awaited_once()
+
+
+def test_search_wallets_serializes_results(finance_client):
+    response = send_request(finance_client, "GET", "/finance/wallets", None)
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "id": WALLET_ID,
+            "user_id": str(USER_ID),
+            "name": "Cash",
+            "balance": "20.00",
+            "category": "cash",
+            "bank": None,
+        }
+    ]
+
+
+def test_transactions_are_merged_sorted_and_date_filtered(
+    finance_client,
+    finance_mocks,
+):
+    response = send_request(
+        finance_client,
+        "GET",
+        "/finance/transactions"
+        "?from_date=2026-01-01T00:00:00Z"
+        "&to_date=2026-01-04T00:00:00Z",
+        None,
+    )
+
+    assert response.status_code == 200, response.text
+    transactions = response.json()
+    assert [item["transaction_type"] for item in transactions] == [
+        "outcome",
+        "income",
+    ]
+    assert transactions[0]["counterparty"] == "groceries"
+    assert transactions[1]["counterparty"] == "salary"
+    finance_mocks["IncomeRepository.search_income"].assert_awaited_once_with(
+        user_id=USER_ID,
+        date_from=datetime(2026, 1, 1, tzinfo=UTC),
+        date_to=datetime(2026, 1, 4, tzinfo=UTC),
+    )
+    finance_mocks["OutcomeRepository.search_outcome"].assert_awaited_once_with(
+        user_id=USER_ID,
+        date_from=datetime(2026, 1, 1, tzinfo=UTC),
+        date_to=datetime(2026, 1, 4, tzinfo=UTC),
+    )
+
+
+def test_transactions_reject_reversed_date_range(finance_client, finance_mocks):
+    response = send_request(
+        finance_client,
+        "GET",
+        "/finance/transactions"
+        "?from_date=2026-01-04T00:00:00Z"
+        "&to_date=2026-01-01T00:00:00Z",
+        None,
+    )
+
+    assert response.status_code == 400
+    finance_mocks["IncomeRepository.search_income"].assert_not_awaited()
+    finance_mocks["OutcomeRepository.search_outcome"].assert_not_awaited()
+
+
+def test_search_credit_card_invoices_filters_and_serializes(
+    finance_client,
+    finance_mocks,
+):
+    response = send_request(
+        finance_client,
+        "GET",
+        f"/finance/credit-card-invoices?credit_card_id={CREDIT_CARD_ID}&is_paid=true",
+        None,
+    )
+
+    assert response.status_code == 200, response.text
+    invoice = response.json()[0]
+    assert invoice["id"] == INVOICE_ID
+    assert invoice["credit_card_id"] == CREDIT_CARD_ID
+    assert invoice["amount"] == "75.00"
+    finance_mocks[
+        "CreditCardInvoiceRepository.search_credit_card_invoice"
+    ].assert_awaited_once_with(
+        user_id=USER_ID,
+        credit_card_id=PydanticObjectId(CREDIT_CARD_ID),
+        is_paid=True,
+    )

@@ -59,6 +59,8 @@ class OutcomeRepository:
         date: datetime | None = None,
         category: str | None = None,
         description: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
     ) -> list[Outcome]:
         filters = [Outcome.user_id == user_id]
         if amount is not None:
@@ -71,6 +73,10 @@ class OutcomeRepository:
             filters.append(Outcome.category == category)
         if description is not None:
             filters.append(Outcome.description == description)
+        if date_from is not None:
+            filters.append(Outcome.date >= date_from)
+        if date_to is not None:
+            filters.append(Outcome.date <= date_to)
 
         return await Outcome.find(*filters).to_list()
 
@@ -94,11 +100,13 @@ class OutcomeRepository:
             description=description,
         )
 
-        await outcome.set({
-            "amount": validated.amount,
-            "money_to": validated.money_to,
-            "date": validated.date,
-            "category": validated.category,
-            "description": validated.description,
-            "updated_at": datetime.now(UTC),
-        })
+        await outcome.set(
+            {
+                "amount": validated.amount,
+                "money_to": validated.money_to,
+                "date": validated.date,
+                "category": validated.category,
+                "description": validated.description,
+                "updated_at": datetime.now(UTC),
+            }
+        )

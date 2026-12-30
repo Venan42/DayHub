@@ -20,6 +20,9 @@ from app.modules.finance.models import (
     Subscription,
     Wallet,
 )
+from app.modules.finance.repositories.credit_card_invoice_repository import (
+    CreditCardInvoiceRepository,
+)
 from app.modules.finance.repositories.income_repository import IncomeRepository
 from app.modules.finance.repositories.outcome_repository import OutcomeRepository
 from app.modules.finance.repositories.piggy_bank_repository import PiggyBankRepository
@@ -75,14 +78,55 @@ async def test_search_repositories_scope_user_and_and_supplied_filters(finance_d
     matching_income = await IncomeRepository.create_income(
         user_id, Decimal(100), "salary", date
     )
-    await IncomeRepository.create_income(user_id, Decimal(100), "gift", date)
+    gift_income = await IncomeRepository.create_income(
+        user_id, Decimal(100), "gift", date
+    )
+    income_before = await IncomeRepository.create_income(
+        user_id, Decimal(10), "before", datetime(2025, 12, 31, tzinfo=UTC)
+    )
+    income_after = await IncomeRepository.create_income(
+        user_id, Decimal(10), "after", datetime(2026, 1, 2, tzinfo=UTC)
+    )
     await IncomeRepository.create_income(other_user_id, Decimal(100), "salary", date)
 
     matching_outcome = await OutcomeRepository.create_outcome(
         user_id, Decimal(25), "rent", date
     )
     await OutcomeRepository.create_outcome(user_id, Decimal(25), "utilities", date)
+    outcome_before = await OutcomeRepository.create_outcome(
+        user_id, Decimal(5), "before", datetime(2025, 12, 31, tzinfo=UTC)
+    )
+    outcome_after = await OutcomeRepository.create_outcome(
+        user_id, Decimal(5), "after", datetime(2026, 1, 2, tzinfo=UTC)
+    )
     await OutcomeRepository.create_outcome(other_user_id, Decimal(25), "rent", date)
+
+    credit_card_id = PydanticObjectId(str(ObjectId()))
+    paid_invoice = await CreditCardInvoiceRepository.create_credit_card_invoice(
+        user_id,
+        credit_card_id,
+        datetime(2026, 1, 1, tzinfo=UTC).date(),
+        datetime(2026, 1, 31, tzinfo=UTC).date(),
+        datetime(2026, 2, 10, tzinfo=UTC).date(),
+        Decimal(25),
+        datetime(2026, 2, 10, tzinfo=UTC),
+    )
+    unpaid_invoice = await CreditCardInvoiceRepository.create_credit_card_invoice(
+        user_id,
+        credit_card_id,
+        datetime(2026, 2, 1, tzinfo=UTC).date(),
+        datetime(2026, 2, 28, tzinfo=UTC).date(),
+        datetime(2026, 3, 10, tzinfo=UTC).date(),
+        Decimal(30),
+    )
+    await CreditCardInvoiceRepository.create_credit_card_invoice(
+        other_user_id,
+        credit_card_id,
+        datetime(2026, 2, 1, tzinfo=UTC).date(),
+        datetime(2026, 2, 28, tzinfo=UTC).date(),
+        datetime(2026, 3, 10, tzinfo=UTC).date(),
+        Decimal(30),
+    )
 
     matching_piggy_bank = await PiggyBankRepository.create_piggy_bank(
         user_id, "trip", Decimal(5)
@@ -112,12 +156,45 @@ async def test_search_repositories_scope_user_and_and_supplied_filters(finance_d
             user_id, amount=Decimal(100), money_from="salary"
         )
     ] == [matching_income.id]
+    incomes_in_range = await IncomeRepository.search_income(
+        user_id,
+        date_from=datetime(2026, 1, 1, tzinfo=UTC),
+        date_to=datetime(2026, 1, 1, 23, 59, 59, tzinfo=UTC),
+    )
+    income_ids_in_range = {item.id for item in incomes_in_range}
+    assert income_ids_in_range == {matching_income.id, gift_income.id}
+    assert income_before.id not in income_ids_in_range
+    assert income_after.id not in income_ids_in_range
     assert [
         item.id
         for item in await OutcomeRepository.search_outcome(
             user_id, amount=Decimal(25), money_to="rent"
         )
     ] == [matching_outcome.id]
+    matching_outcomes_in_range = await OutcomeRepository.search_outcome(
+        user_id,
+        date_from=datetime(2026, 1, 1, tzinfo=UTC),
+        date_to=datetime(2026, 1, 1, 23, 59, 59, tzinfo=UTC),
+    )
+    assert matching_outcome.id in {item.id for item in matching_outcomes_in_range}
+    assert outcome_before.id not in {item.id for item in matching_outcomes_in_range}
+    assert outcome_after.id not in {item.id for item in matching_outcomes_in_range}
+    assert [
+        item.id
+        for item in await CreditCardInvoiceRepository.search_credit_card_invoice(
+            user_id,
+            credit_card_id=credit_card_id,
+            is_paid=False,
+        )
+    ] == [unpaid_invoice.id]
+    assert [
+        item.id
+        for item in await CreditCardInvoiceRepository.search_credit_card_invoice(
+            user_id,
+            credit_card_id=credit_card_id,
+            is_paid=True,
+        )
+    ] == [paid_invoice.id]
     assert [
         item.id
         for item in await PiggyBankRepository.search_piggy_bank(

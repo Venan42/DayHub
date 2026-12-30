@@ -59,6 +59,8 @@ class IncomeRepository:
         date: datetime | None = None,
         category: str | None = None,
         description: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
     ) -> list[Income]:
         filters = [Income.user_id == user_id]
         if amount is not None:
@@ -71,6 +73,10 @@ class IncomeRepository:
             filters.append(Income.category == category)
         if description is not None:
             filters.append(Income.description == description)
+        if date_from is not None:
+            filters.append(Income.date >= date_from)
+        if date_to is not None:
+            filters.append(Income.date <= date_to)
 
         return await Income.find(*filters).to_list()
 
@@ -94,11 +100,13 @@ class IncomeRepository:
             description=description,
         )
 
-        await income.set({
-            "amount": validated.amount,
-            "money_from": validated.money_from,
-            "date": validated.date,
-            "category": validated.category,
-            "description": validated.description,
-            "updated_at": datetime.now(UTC),
-        })
+        await income.set(
+            {
+                "amount": validated.amount,
+                "money_from": validated.money_from,
+                "date": validated.date,
+                "category": validated.category,
+                "description": validated.description,
+                "updated_at": datetime.now(UTC),
+            }
+        )

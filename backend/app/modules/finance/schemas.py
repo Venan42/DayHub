@@ -35,11 +35,21 @@ class CreateWallet(BaseModel):
 
 class WalletResponse(BaseModel):
     id: str
-    user_id:str
+    user_id: str
     name: str
     balance: str
     category: Literal["cash", "bank"]
     bank: str | None = None
+
+
+class FinanceTransactionResponse(BaseModel):
+    id: str
+    transaction_type: Literal["income", "outcome"]
+    amount: str
+    counterparty: str | None
+    category: str | None
+    description: str | None
+    date: datetime
 
 
 class CreateCreditCardInvoice(BaseModel):
@@ -49,6 +59,27 @@ class CreateCreditCardInvoice(BaseModel):
     due_date: date
     amount: str
     paid_at: datetime | None = None
+
+
+class CreditCardInvoiceResponse(BaseModel):
+    id: str
+    user_id: str
+    credit_card_id: str
+    period_start: date
+    period_end: date
+    due_date: date
+    amount: str
+    paid_at: datetime | None
+
+
+class RegisterCreditCardPurchase(BaseModel):
+    credit_card_id: str
+    qt_months: int = Field(gt=0)
+    amount_per_installment: str
+
+
+class PayCreditCardInvoiceRequest(BaseModel):
+    wallet_id: str
 
 
 class CreateSubscription(BaseModel):
@@ -85,6 +116,7 @@ class AddModey(BaseModel):
     category: str | None = None
     description: str | None = None
 
+
 class SubMoney(BaseModel):
     wallet_id: str
     amount: str
@@ -93,13 +125,16 @@ class SubMoney(BaseModel):
     category: str | None = None
     description: str | None = None
 
+
 class AddMoneyResponse(BaseModel):
     income_id: str
     date: datetime
-    
+
+
 class SubMoneyResponse(BaseModel):
     outcome_id: str
     date: datetime
+
 
 class CreatePiggyBank(BaseModel):
     name: str
@@ -122,15 +157,18 @@ class AddMoneyToPiggyBank(BaseModel):
     amount: str
     wallet_id: str | None = None
 
+
 class AddMoneyToPiggyBankResponse(BaseModel):
     piggy_bank_id: str
     user_id: str
     wallet_id: str | None = None
     amount_stored: str
 
+
 class TotalMoneyResponse(BaseModel):
-    user_id:str
-    total_money:str
+    user_id: str
+    total_money: str
+
 
 class SeparateIncomes(BaseModel):
     amount: str
@@ -138,12 +176,14 @@ class SeparateIncomes(BaseModel):
     category: Literal["cash", "bank"] | None = None
     bank: str | None = None
 
+
 class SeparateIncomesResponse(BaseModel):
     user_id: str
     amount: str
     money_from: str
     category: Literal["cash", "bank"] | None = None
     bank: str | None = None
+
 
 class PayCreditCardInvoice(BaseModel):
     credit_card_invoice_id: str

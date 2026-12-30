@@ -12,11 +12,11 @@ class SubscriptionRepository:
     @staticmethod
     async def create_subscription(
         user_id: PydanticObjectId,
-        brand_name: str, 
+        brand_name: str,
         amount: Decimal,
         billing_cycle: Literal["monthly", "yearly"],
         date_assigned: datetime,
-        is_active: bool = True
+        is_active: bool = True,
     ) -> Subscription:
         subscription = Subscription(
             user_id=user_id,
@@ -99,11 +99,13 @@ class SubscriptionRepository:
             is_active=is_active,
         )
 
-        await subscription.set({
-            "brand_name": validated.brand_name,
-            "amount": validated.amount,
-            "billing_cycle": validated.billing_cycle,
-            "date_assigned": validated.date_assigned,
-            "is_active": validated.is_active,
-            "updated_at": datetime.now(UTC),
-        })
+        await subscription.set(
+            {
+                "brand_name": validated.brand_name,
+                "amount": validated.amount,
+                "billing_cycle": validated.billing_cycle,
+                "date_assigned": validated.date_assigned,
+                "is_active": validated.is_active,
+                "updated_at": datetime.now(UTC),
+            }
+        )

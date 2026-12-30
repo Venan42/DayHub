@@ -5,12 +5,19 @@ from typing import ClassVar, Literal
 from beanie import PydanticObjectId
 from litestar import Controller, delete, get, post, put
 from litestar.di import NamedDependency, Provide
+from litestar.exceptions import HTTPException
 from litestar.params import FromPath, FromQuery, SkipValidation
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CONTENT
 
 from app.modules.auth.dependencies import provide_current_user
 from app.modules.auth.models import User
-from app.modules.finance.models import CreditCard, PiggyBank, Subscription
+from app.modules.finance.models import (
+    CreditCard,
+    CreditCardInvoice,
+    PiggyBank,
+    Subscription,
+    Wallet,
+)
 from app.modules.finance.repositories import *
 from app.modules.finance.schemas import *
 from app.modules.finance.services import FinanceServices
@@ -23,6 +30,17 @@ class FinanceController(Controller):
     }
 
     # Conversores das entidades dos repositórios para os schemas da API.
+    @staticmethod
+    def _wallet_response(wallet: Wallet) -> WalletResponse:
+        return WalletResponse(
+            id=str(wallet.id),
+            user_id=str(wallet.user_id),
+            name=wallet.name,
+            balance=str(wallet.balance),
+            category=wallet.category,
+            bank=wallet.bank,
+        )
+
     @staticmethod
     def _credit_card_response(card: CreditCard) -> CreditCardResponse:
         return CreditCardResponse(
@@ -38,15 +56,28 @@ class FinanceController(Controller):
         )
 
     @staticmethod
+    def _credit_card_invoice_response(
+        invoice: CreditCardInvoice,
+    ) -> CreditCardInvoiceResponse:
+        return CreditCardInvoiceResponse(
+            id=str(invoice.id),
+            user_id=str(invoice.user_id),
+            credit_card_id=str(invoice.credit_card_id),
+            period_start=invoice.period_start,
+            period_end=invoice.period_end,
+            due_date=invoice.due_date,
+            amount=str(invoice.amount),
+            paid_at=invoice.paid_at,
+        )
+
+    @staticmethod
     def _piggy_bank_response(piggy_bank: PiggyBank) -> PiggyBankResponse:
         return PiggyBankResponse(
             id=str(piggy_bank.id),
             user_id=str(piggy_bank.user_id),
             name=piggy_bank.name,
             objective=(
-                str(piggy_bank.objective)
-                if piggy_bank.objective is not None
-                else None
+                str(piggy_bank.objective) if piggy_bank.objective is not None else None
             ),
             get_until=piggy_bank.get_until,
             stored=str(piggy_bank.stored),
@@ -83,13 +114,87 @@ class FinanceController(Controller):
             name=data.name,
         )
 
-        return WalletResponse(
-            id=str(wallet.id),
-            user_id=str(user_id),
-            name=wallet.name,
-            balance=str(wallet.balance),
-            category=wallet.category,
-            bank=wallet.bank,
+        return self._wallet_response(wallet)
+
+    @get(path="/wallets", status_code=HTTP_200_OK)
+    async def search_wallets(
+        self,
+        current_user: SkipValidation[NamedDependency[User]],
+        balance: FromQuery[Decimal | None] = None,
+        category: FromQuery[Literal["cash", "bank"] | None] = None,
+        bank: FromQuery[str | None] = None,
+        name: FromQuery[str | None] = None,
+    ) -> list[WalletResponse]:
+        user_id = current_user.id
+        if user_id is None:
+            raise ValueError("Current user must have an ID")
+
+        wallets = await WalletRepository.search_wallet(
+            user_id=user_id,
+            balance=balance,
+            category=category,
+            bank=bank,
+            name=name,
+        )
+        return [self._wallet_response(wallet) for wallet in wallets]
+
+    @get(path="/transactions", status_code=HTTP_200_OK)
+    async def search_transactions(
+        self,
+        current_user: SkipValidation[NamedDependency[User]],
+        from_date: FromQuery[datetime | None] = None,
+        to_date: FromQuery[datetime | None] = None,
+        transaction_type: FromQuery[Literal["income", "outcome"] | None] = None,
+    ) -> list[FinanceTransactionResponse]:
+        user_id = current_user.id
+        if user_id is None:
+            raise ValueError("Current user must have an ID")
+        if from_date is not None and to_date is not None and from_date > to_date:
+            raise HTTPException(
+                status_code=400,
+                detail="from_date must be earlier than or equal to to_date",
+            )
+
+        transactions: list[FinanceTransactionResponse] = []
+        if transaction_type != "outcome":
+            incomes = await IncomeRepository.search_income(
+                user_id=user_id,
+                date_from=from_date,
+                date_to=to_date,
+            )
+            transactions.extend(
+                FinanceTransactionResponse(
+                    id=str(income.id),
+                    transaction_type="income",
+                    amount=str(income.amount),
+                    counterparty=income.money_from,
+                    category=income.category,
+                    description=income.description,
+                    date=income.date,
+                )
+                for income in incomes
+            )
+        if transaction_type != "income":
+            outcomes = await OutcomeRepository.search_outcome(
+                user_id=user_id,
+                date_from=from_date,
+                date_to=to_date,
+            )
+            transactions.extend(
+                FinanceTransactionResponse(
+                    id=str(outcome.id),
+                    transaction_type="outcome",
+                    amount=str(outcome.amount),
+                    counterparty=outcome.money_to,
+                    category=outcome.category,
+                    description=outcome.description,
+                    date=outcome.date,
+                )
+                for outcome in outcomes
+            )
+
+        return sorted(
+            transactions, key=lambda transaction: transaction.date, reverse=True
         )
 
     # Cartões de crédito
@@ -186,6 +291,78 @@ class FinanceController(Controller):
             credit_card_id=PydanticObjectId(credit_card_id),
             user_id=user_id,
         )
+
+    @get(path="/credit-card-invoices", status_code=HTTP_200_OK)
+    async def search_credit_card_invoices(
+        self,
+        current_user: SkipValidation[NamedDependency[User]],
+        credit_card_id: FromQuery[str | None] = None,
+        is_paid: FromQuery[bool | None] = None,
+    ) -> list[CreditCardInvoiceResponse]:
+        user_id = current_user.id
+        if user_id is None:
+            raise ValueError("Current user must have an ID")
+
+        card_id = None
+        if credit_card_id is not None:
+            try:
+                card_id = PydanticObjectId(credit_card_id)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail="credit_card_id must be a valid ID",
+                ) from exc
+
+        invoices = await CreditCardInvoiceRepository.search_credit_card_invoice(
+            user_id=user_id,
+            credit_card_id=card_id,
+            is_paid=is_paid,
+        )
+        invoices.sort(key=lambda invoice: invoice.due_date)
+        return [self._credit_card_invoice_response(invoice) for invoice in invoices]
+
+    @post(
+        path="/credit-card-purchases",
+        status_code=HTTP_204_NO_CONTENT,
+    )
+    async def register_credit_card_purchase(
+        self,
+        data: RegisterCreditCardPurchase,
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> None:
+        user_id = current_user.id
+        if user_id is None:
+            raise ValueError("Current user must have an ID")
+
+        await FinanceServices.register_credit_card_purchase(
+            user_id=user_id,
+            credit_card_id=PydanticObjectId(data.credit_card_id),
+            qt_months=data.qt_months,
+            amount_per_installment=Decimal(data.amount_per_installment),
+        )
+
+    @post(path="/credit-card-invoices/{invoice_id:str}/pay", status_code=HTTP_200_OK)
+    async def pay_credit_card_invoice(
+        self,
+        invoice_id: FromPath[str],
+        data: PayCreditCardInvoiceRequest,
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> CreditCardInvoiceResponse:
+        user_id = current_user.id
+        if user_id is None:
+            raise ValueError("Current user must have an ID")
+
+        invoice_object_id = PydanticObjectId(invoice_id)
+        await FinanceServices.pay_credit_card_invoice(
+            user_id=user_id,
+            credit_card_invoice_id=invoice_object_id,
+            wallet_id=PydanticObjectId(data.wallet_id),
+        )
+        invoice = await CreditCardInvoiceRepository.get_credit_card_invoice(
+            invoice_id=invoice_object_id,
+            user_id=user_id,
+        )
+        return self._credit_card_invoice_response(invoice)
 
     # Cofrinhos
     @get(path="/piggy-banks", status_code=HTTP_200_OK)
@@ -371,23 +548,20 @@ class FinanceController(Controller):
         date = data.date if data.date else datetime.now(UTC)
 
         await FinanceServices.add_money(
-            wallet_id= PydanticObjectId(data.wallet_id),
+            wallet_id=PydanticObjectId(data.wallet_id),
             user_id=user_id,
             amount=Decimal(data.amount),
             money_from=data.money_from,
             date=date,
             category=data.category,
-            description=data.description
+            description=data.description,
         )
 
         income = await IncomeRepository.search_income(user_id=user_id, date=date)
 
         if not income:
             raise ValueError("The income was not generated")
-        return AddMoneyResponse(
-            income_id=str(income[0].id),
-            date=date
-        )
+        return AddMoneyResponse(income_id=str(income[0].id), date=date)
 
     @post(path="/sub-money", status_code=HTTP_200_OK)
     async def sub_money(
@@ -402,25 +576,22 @@ class FinanceController(Controller):
         date = data.date if data.date else datetime.now(UTC)
 
         await FinanceServices.sub_money(
-            wallet_id= PydanticObjectId(data.wallet_id),
+            wallet_id=PydanticObjectId(data.wallet_id),
             user_id=user_id,
             amount=Decimal(data.amount),
             money_to=data.money_to,
             date=date,
             category=data.category,
-            description=data.description
+            description=data.description,
         )
 
         outcome = await OutcomeRepository.search_outcome(user_id=user_id, date=date)
 
         if not outcome:
             raise ValueError("The outcome was not generated")
-        
-        return SubMoneyResponse(
-            outcome_id=str(outcome[0].id),
-            date=date
-        )
-    
+
+        return SubMoneyResponse(outcome_id=str(outcome[0].id), date=date)
+
     @post(path="/add-money-to-piggy-bank", status_code=HTTP_200_OK)
     async def add_money_to_piggy_bank(
         self,
@@ -438,16 +609,18 @@ class FinanceController(Controller):
             amount=Decimal(data.amount),
         )
 
-        piggy_bank = await PiggyBankRepository.get_piggy_bank(PydanticObjectId(data.piggy_bank_id), user_id)
+        piggy_bank = await PiggyBankRepository.get_piggy_bank(
+            PydanticObjectId(data.piggy_bank_id), user_id
+        )
 
         if not piggy_bank:
             raise ValueError("The outcome was not generated")
-        
+
         return AddMoneyToPiggyBankResponse(
             piggy_bank_id=str(piggy_bank.id),
             user_id=str(user_id),
             wallet_id=str(data.wallet_id),
-            amount_stored=str(piggy_bank.stored)
+            amount_stored=str(piggy_bank.stored),
         )
 
     @get(path="/total-money", status_code=HTTP_200_OK)
@@ -462,11 +635,8 @@ class FinanceController(Controller):
         total_money = await FinanceServices.get_total_money(
             user_id=PydanticObjectId(user_id)
         )
-        
-        return TotalMoneyResponse(
-            user_id=str(user_id),
-            total_money=str(total_money)
-        )
+
+        return TotalMoneyResponse(user_id=str(user_id), total_money=str(total_money))
 
     @get(path="/monthly-subscriptions", status_code=HTTP_200_OK)
     async def monthly_subscriptions(
@@ -477,14 +647,13 @@ class FinanceController(Controller):
         if user_id is None:
             raise ValueError("Current user must have an ID")
 
-        total_money = await FinanceServices.get_total_money_spent_monthly_by_subscriptions(
-            user_id=PydanticObjectId(user_id)
+        total_money = (
+            await FinanceServices.get_total_money_spent_monthly_by_subscriptions(
+                user_id=PydanticObjectId(user_id)
+            )
         )
-        
-        return TotalMoneyResponse(
-            user_id=str(user_id),
-            total_money=str(total_money)
-        )
+
+        return TotalMoneyResponse(user_id=str(user_id), total_money=str(total_money))
 
     @get(path="/yearly-subscriptions", status_code=HTTP_200_OK)
     async def yearly_subscriptions(
@@ -495,14 +664,13 @@ class FinanceController(Controller):
         if user_id is None:
             raise ValueError("Current user must have an ID")
 
-        total_money = await FinanceServices.get_total_money_spent_yearly_by_subscriptions(
-            user_id=PydanticObjectId(user_id)
+        total_money = (
+            await FinanceServices.get_total_money_spent_yearly_by_subscriptions(
+                user_id=PydanticObjectId(user_id)
+            )
         )
-        
-        return TotalMoneyResponse(
-            user_id=str(user_id),
-            total_money=str(total_money)
-        )
+
+        return TotalMoneyResponse(user_id=str(user_id), total_money=str(total_money))
 
     @post(path="/separate-incomes", status_code=HTTP_200_OK)
     async def separate_incomes(
@@ -521,11 +689,11 @@ class FinanceController(Controller):
             category=data.category,
             bank=data.bank,
         )
-        
+
         return SeparateIncomesResponse(
             user_id=str(user_id),
             amount=data.amount,
             money_from=data.money_from,
             category=data.category,
-            bank=data.bank
+            bank=data.bank,
         )

@@ -10,7 +10,7 @@ from app.modules.auth.schemas import UserLoginDTO, UserRegisterDTO
 from app.modules.auth.services import AuthService
 
 TEST_MONGO_URL = os.environ.get("TEST_MONGO_URL", "mongodb://localhost:27018")
-TEST_DATABASE_NAME = os.environ.get("TEST_DATABASE_NAME","dayhub_test")
+TEST_DATABASE_NAME = os.environ.get("TEST_DATABASE_NAME", "dayhub_test")
 
 
 @pytest_asyncio.fixture
@@ -28,6 +28,7 @@ async def test_db():
     await User.delete_all()
 
     await client.close()
+
 
 @pytest.mark.asyncio
 async def test_register_persists_user_in_mongodb(test_db):

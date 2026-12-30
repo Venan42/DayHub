@@ -10,6 +10,7 @@ class BaseFinanceDocument(Document):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
+
 class Wallet(BaseFinanceDocument):
     name: str = Field(min_length=1, max_length=50)
     balance: DecimalAnnotation = Field(ge=0)
@@ -23,8 +24,10 @@ class Wallet(BaseFinanceDocument):
         if self.category == "cash":
             self.bank = None
         return self
+
     class Settings:
         name = "wallets"
+
 
 class CreditCard(BaseFinanceDocument):
     name: str = Field(min_length=1, max_length=50)

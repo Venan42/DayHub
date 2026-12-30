@@ -12,10 +12,10 @@ class WalletRepository:
     @staticmethod
     async def create_wallet(
         user_id: PydanticObjectId,
-        balance: Decimal, 
+        balance: Decimal,
         category: Literal["cash", "bank"],
         bank: str | None = None,
-        name: str = "cash"
+        name: str = "cash",
     ) -> Wallet:
         wallet = Wallet(
             user_id=user_id,
@@ -88,10 +88,12 @@ class WalletRepository:
             name=name,
         )
 
-        await wallet.set({
-            "balance": validated.balance,
-            "category": validated.category,
-            "bank": validated.bank,
-            "name": validated.name,
-            "updated_at": datetime.now(UTC),
-        })
+        await wallet.set(
+            {
+                "balance": validated.balance,
+                "category": validated.category,
+                "bank": validated.bank,
+                "name": validated.name,
+                "updated_at": datetime.now(UTC),
+            }
+        )

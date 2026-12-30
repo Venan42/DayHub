@@ -89,6 +89,7 @@ class CreditCardInvoiceRepository:
         due_date: date | None = None,
         amount: Decimal | None = None,
         paid_at: datetime | None = None,
+        is_paid: bool | None = None,
     ) -> list[CreditCardInvoice]:
         filters = [CreditCardInvoice.user_id == user_id]
         if credit_card_id is not None:
@@ -103,6 +104,10 @@ class CreditCardInvoiceRepository:
             filters.append(CreditCardInvoice.amount == amount)
         if paid_at is not None:
             filters.append(CreditCardInvoice.paid_at == paid_at)
+        if is_paid is True:
+            filters.append(CreditCardInvoice.paid_at != None)
+        elif is_paid is False:
+            filters.append(CreditCardInvoice.paid_at == None)
 
         return await CreditCardInvoice.find(*filters).to_list()
 
@@ -130,12 +135,14 @@ class CreditCardInvoiceRepository:
             paid_at=paid_at,
         )
 
-        await invoice.set({
-            "credit_card_id": validated.credit_card_id,
-            "period_start": validated.period_start,
-            "period_end": validated.period_end,
-            "due_date": validated.due_date,
-            "amount": validated.amount,
-            "paid_at": validated.paid_at,
-            "updated_at": datetime.now(UTC),
-        })
+        await invoice.set(
+            {
+                "credit_card_id": validated.credit_card_id,
+                "period_start": validated.period_start,
+                "period_end": validated.period_end,
+                "due_date": validated.due_date,
+                "amount": validated.amount,
+                "paid_at": validated.paid_at,
+                "updated_at": datetime.now(UTC),
+            }
+        )

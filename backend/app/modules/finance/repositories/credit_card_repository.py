@@ -112,13 +112,15 @@ class CreditCardRepository:
             expiration_date=expiration_date,
         )
 
-        await credit_card.set({
-            "name": validated.name,
-            "bank": validated.bank,
-            "limit": validated.limit,
-            "closing_day": validated.closing_day,
-            "due_day": validated.due_day,
-            "last_four": validated.last_four,
-            "expiration_date": validated.expiration_date,
-            "updated_at": datetime.now(UTC),
-        })
+        await credit_card.set(
+            {
+                "name": validated.name,
+                "bank": validated.bank,
+                "limit": validated.limit,
+                "closing_day": validated.closing_day,
+                "due_day": validated.due_day,
+                "last_four": validated.last_four,
+                "expiration_date": validated.expiration_date,
+                "updated_at": datetime.now(UTC),
+            }
+        )

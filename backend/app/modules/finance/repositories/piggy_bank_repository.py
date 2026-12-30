@@ -46,9 +46,7 @@ class PiggyBankRepository:
         piggy_bank_id: PydanticObjectId,
         user_id: PydanticObjectId,
     ) -> None:
-        piggy_bank = await PiggyBankRepository.get_piggy_bank(
-            piggy_bank_id, user_id
-        )
+        piggy_bank = await PiggyBankRepository.get_piggy_bank(piggy_bank_id, user_id)
         await piggy_bank.delete()
 
     @staticmethod
@@ -80,9 +78,7 @@ class PiggyBankRepository:
         objective: Decimal | None,
         get_until: datetime | None,
     ) -> None:
-        piggy_bank = await PiggyBankRepository.get_piggy_bank(
-            piggy_bank_id, user_id
-        )
+        piggy_bank = await PiggyBankRepository.get_piggy_bank(piggy_bank_id, user_id)
         validated = PiggyBank(
             user_id=user_id,
             name=name,
@@ -91,10 +87,12 @@ class PiggyBankRepository:
             get_until=get_until,
         )
 
-        await piggy_bank.set({
-            "name": validated.name,
-            "stored": validated.stored,
-            "objective": validated.objective,
-            "get_until": validated.get_until,
-            "updated_at": datetime.now(UTC),
-        })
+        await piggy_bank.set(
+            {
+                "name": validated.name,
+                "stored": validated.stored,
+                "objective": validated.objective,
+                "get_until": validated.get_until,
+                "updated_at": datetime.now(UTC),
+            }
+        )
