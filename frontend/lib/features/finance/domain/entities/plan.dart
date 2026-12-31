@@ -1,4 +1,3 @@
-/// Os nomes dos valores são os mesmos usados pela API.
 enum PlanBucket {
   essential('Essencial', 'essencial'),
   personal('Pessoal', 'personal');
@@ -28,6 +27,18 @@ class BucketSummary {
   final String planned;
   final String paid;
   final String available;
+
+  BucketSummary copyWith({
+    String? limit,
+    String? planned,
+    String? paid,
+    String? available,
+  }) => BucketSummary(
+    limit: limit ?? this.limit,
+    planned: planned ?? this.planned,
+    paid: paid ?? this.paid,
+    available: available ?? this.available,
+  );
 }
 
 class PlanItem {
@@ -81,8 +92,8 @@ class Plan {
     items: (json['items'] as List<dynamic>)
         .map((item) => PlanItem.fromJson(item as Map<String, dynamic>))
         .toList(),
-    essentialPercent: json['essential_percent'] as int,
-    personalPercent: json['personal_percent'] as int,
+    essentialPercent: json['essential_percent'] as int? ?? 50,
+    personalPercent: json['personal_percent'] as int? ?? 30,
   );
 
   final String id;
@@ -98,4 +109,28 @@ class Plan {
 
   BucketSummary summaryOf(PlanBucket bucket) =>
       bucket == PlanBucket.essential ? essential : personal;
+
+  Plan copyWith({
+    String? id,
+    String? expectedAmount,
+    String? paidTotal,
+    String? available,
+    String? reserveAmount,
+    BucketSummary? essential,
+    BucketSummary? personal,
+    List<PlanItem>? items,
+    int? essentialPercent,
+    int? personalPercent,
+  }) => Plan(
+    id: id ?? this.id,
+    expectedAmount: expectedAmount ?? this.expectedAmount,
+    paidTotal: paidTotal ?? this.paidTotal,
+    available: available ?? this.available,
+    reserveAmount: reserveAmount ?? this.reserveAmount,
+    essential: essential ?? this.essential,
+    personal: personal ?? this.personal,
+    items: items ?? this.items,
+    essentialPercent: essentialPercent ?? this.essentialPercent,
+    personalPercent: personalPercent ?? this.personalPercent,
+  );
 }
