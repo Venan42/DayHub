@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
@@ -42,7 +41,9 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty) return;
 
     setState(() {
-      _messages.add(_ChatMessage(text: text, isUser: true, time: DateTime.now()));
+      _messages.add(
+        _ChatMessage(text: text, isUser: true, time: DateTime.now()),
+      );
       // Resposta simulada — será substituída pela integração real com a LLM.
       _messages.add(
         _ChatMessage(
@@ -93,7 +94,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      style: GoogleFonts.jetBrainsMono(fontSize: 14),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(fontSize: 14),
                       decoration: const InputDecoration(
                         hintText: 'Digite uma mensagem...',
                       ),
@@ -127,28 +129,35 @@ class _MessageBubble extends StatelessWidget {
     final align = message.isUser ? Alignment.centerRight : Alignment.centerLeft;
 
     final bubbleColor = message.isUser
-        ? (isDark ? AppColors.yellow : AppColors.darkText)
+        ? (isDark ? AppColors.accentRed : AppColors.accentRedLight)
         : (isDark ? AppColors.blackSurface : Colors.grey.shade200);
 
     final textColor = message.isUser
-        ? (isDark ? AppColors.black : Colors.white)
-        : (isDark ? AppColors.yellow : AppColors.darkText);
+        ? (isDark ? AppColors.black : AppColors.white)
+        : (isDark ? AppColors.lightText : AppColors.darkText);
 
     return Align(
       alignment: align,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         decoration: BoxDecoration(
           color: bubbleColor,
           border: message.isUser
               ? null
-              : Border.all(color: isDark ? AppColors.yellowMuted : Colors.grey.shade400),
+              : Border.all(
+                  color: isDark
+                      ? AppColors.accentRedMuted
+                      : Colors.grey.shade400,
+                ),
         ),
         child: Text(
           message.text,
-          style: GoogleFonts.jetBrainsMono(fontSize: 14, color: textColor),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontSize: 14, color: textColor),
         ),
       ),
     );

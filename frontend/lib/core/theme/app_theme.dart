@@ -1,62 +1,67 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
 class AppTheme {
   static ThemeData get dark {
     final base = ThemeData.dark(useMaterial3: true);
+    final textTheme = base.textTheme.apply(
+      bodyColor: AppColors.lightText,
+      displayColor: AppColors.lightText,
+    );
+
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.black,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.yellow,
+      colorScheme: base.colorScheme.copyWith(
+        primary: AppColors.accentRed,
         onPrimary: AppColors.black,
-        secondary: AppColors.yellowMuted,
+        secondary: AppColors.accentRedMuted,
         surface: AppColors.blackSurface,
-        onSurface: AppColors.yellow,
+        onSurface: AppColors.lightText,
         error: AppColors.errorRed,
+        onError: AppColors.white,
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.black,
-        foregroundColor: AppColors.yellow,
+        foregroundColor: AppColors.accentRedMuted,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.orbitron(
-          color: AppColors.yellow,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: AppColors.accentRedMuted,
           fontWeight: FontWeight.w700,
-          letterSpacing: 3,
+          letterSpacing: 1.5,
           fontSize: 18,
         ),
       ),
-      textTheme: TextTheme(
-        titleLarge: GoogleFonts.orbitron(
-          color: AppColors.yellow,
+      textTheme: textTheme.copyWith(
+        titleLarge: textTheme.titleLarge?.copyWith(
+          color: AppColors.lightText,
           fontWeight: FontWeight.w800,
-          letterSpacing: 2,
+          letterSpacing: 0.2,
         ),
-        bodyMedium: GoogleFonts.jetBrainsMono(color: AppColors.yellow),
-        bodyLarge: GoogleFonts.jetBrainsMono(color: AppColors.yellow),
-        labelMedium: GoogleFonts.jetBrainsMono(
-          color: AppColors.yellowMuted,
-          letterSpacing: 1.2,
+        bodyMedium: textTheme.bodyMedium?.copyWith(color: AppColors.lightText),
+        bodyLarge: textTheme.bodyLarge?.copyWith(color: AppColors.lightText),
+        labelMedium: textTheme.labelMedium?.copyWith(
+          color: AppColors.accentRedMuted,
+          letterSpacing: 1,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.blackSurface,
-        labelStyle: const TextStyle(color: AppColors.yellowMuted),
-        floatingLabelStyle: const TextStyle(color: AppColors.yellow),
+        labelStyle: const TextStyle(color: AppColors.accentRedMuted),
+        floatingLabelStyle: const TextStyle(color: AppColors.accentRedMuted),
         border: const OutlineInputBorder(
           borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: AppColors.yellowMuted),
+          borderSide: BorderSide(color: AppColors.accentRedMuted),
         ),
         enabledBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: AppColors.yellowMuted),
+          borderSide: BorderSide(color: AppColors.accentRedMuted),
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: AppColors.yellow, width: 2),
+          borderSide: BorderSide(color: AppColors.accentRedMuted, width: 2),
         ),
         errorBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.zero,
@@ -70,50 +75,71 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.yellow,
+          backgroundColor: AppColors.accentRed,
           foregroundColor: AppColors.black,
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           elevation: 0,
-          textStyle: const TextStyle(
+          textStyle: base.textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: 1.2,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.yellowMuted),
+        style: TextButton.styleFrom(foregroundColor: AppColors.accentRedMuted),
       ),
-      iconTheme: const IconThemeData(color: AppColors.yellow),
-      dividerColor: AppColors.yellowMuted,
-      snackBarTheme: const SnackBarThemeData(
+      iconTheme: const IconThemeData(color: AppColors.accentRedMuted),
+      dividerColor: AppColors.blackElevated,
+      snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.blackElevated,
-        contentTextStyle: TextStyle(color: AppColors.yellow),
-        actionTextColor: AppColors.yellow,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.lightText,
+        ),
+        actionTextColor: AppColors.accentRedMuted,
       ),
     );
   }
 
   static ThemeData get light {
     final base = ThemeData.light(useMaterial3: true);
+    final textTheme = base.textTheme.apply(
+      bodyColor: AppColors.darkText,
+      displayColor: AppColors.darkText,
+    );
+
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.white,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.yellowLight,
-        onPrimary: AppColors.black,
+      colorScheme: base.colorScheme.copyWith(
+        primary: AppColors.accentRedLight,
+        onPrimary: AppColors.white,
         secondary: AppColors.darkText,
-        surface: Colors.white,
+        surface: AppColors.white,
         onSurface: AppColors.darkText,
         error: AppColors.errorRed,
+        onError: AppColors.white,
       ),
-      appBarTheme: const AppBarTheme(
+      textTheme: textTheme.copyWith(
+        titleLarge: textTheme.titleLarge?.copyWith(
+          color: AppColors.darkText,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+        ),
+        bodyMedium: textTheme.bodyMedium?.copyWith(color: AppColors.darkText),
+        bodyLarge: textTheme.bodyLarge?.copyWith(color: AppColors.darkText),
+        labelMedium: textTheme.labelMedium?.copyWith(
+          color: AppColors.darkText,
+          letterSpacing: 0.8,
+        ),
+      ),
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.white,
         foregroundColor: AppColors.darkText,
         elevation: 0,
-        titleTextStyle: TextStyle(
+        titleTextStyle: textTheme.titleLarge?.copyWith(
           color: AppColors.darkText,
           fontWeight: FontWeight.w700,
-          letterSpacing: 1.5,
+          letterSpacing: 0.5,
         ),
       ),
       inputDecorationTheme: const InputDecorationTheme(
@@ -125,7 +151,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.zero,
-          borderSide: BorderSide(color: AppColors.yellowLight, width: 2),
+          borderSide: BorderSide(color: AppColors.accentRedLight, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.zero,
@@ -134,10 +160,22 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.darkText,
-          foregroundColor: AppColors.yellowLight,
+          backgroundColor: AppColors.accentRedLight,
+          foregroundColor: AppColors.white,
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.accentRedLight),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.darkText,
         ),
       ),
     );

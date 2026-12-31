@@ -30,14 +30,14 @@ O projeto adota princípios de **Clean Architecture** tanto no backend quanto no
 - **Roteamento:** GoRouter (com `refreshListenable` para rotas protegidas)
 - **Cliente HTTP:** Dio
 - **Armazenamento seguro:** `flutter_secure_storage` (persistência do JWT e da preferência de tema)
-- **Tipografia:** Google Fonts (Orbitron + JetBrains Mono)
+- **Tipografia:** Material padrão do Flutter, consistente nos temas claro e escuro
 
 ## Status atual
 
 O módulo de **autenticação** (registro, login, `/auth/me`, proteção de rotas) está funcional ponta a ponta, incluindo:
 
 - Tratamento de erros estruturado no frontend (`core/errors/`), com mapeamento de erros de validação por campo (400), credenciais inválidas (401), conflito de e-mail (409), falhas de rede e erro de servidor.
-- Tema claro/escuro persistente, com identidade visual cyberpunk (preto + amarelo) no modo escuro.
+- Tema claro/escuro persistente, com identidade visual cyberpunk em preto e vermelho no modo escuro.
 
 Os módulos de **finanças**, **mídia** e **tarefas** ainda não têm implementação — apenas a estrutura de pastas reservada (`.gitkeep`).
 

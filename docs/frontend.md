@@ -60,12 +60,12 @@ Ao criar um novo módulo (finanças, tarefas, etc.), o mesmo `ErrorMapper` deve 
 `core/theme/` define dois temas (`AppTheme.light` e `AppTheme.dark`), com preferência persistida via `flutter_secure_storage` (`ThemeModeNotifier`).
 
 - **`app_colors.dart`** — paleta central. Qualquer mudança de cor do app deve começar aqui, nunca com cor "hardcoded" direto num widget.
-- **`app_theme.dart`** — `ThemeData` completo por modo. Tipografia usa Google Fonts (Orbitron para títulos, JetBrains Mono para corpo/campos) apenas no modo escuro.
+- **`app_theme.dart`** — `ThemeData` completo por modo, com tipografia padrão do Material e cores de texto explícitas para manter contraste em todos os estilos.
 - **`theme_provider.dart`** — expõe `themeModeProvider`, consumido no `MaterialApp.router` (`app.dart`) e no botão de toggle das telas.
 
 Componentes visuais reutilizáveis da identidade cyberpunk ficam em `shared/widgets/`:
-- **`CyberpunkBackground`** — grid de fundo + glow pulsante (só ativo no modo escuro).
-- **`GlowCard`** — card com borda e sombra amarela, usado como moldura dos formulários.
+- **`CyberpunkBackground`** — grid de fundo + glow pulsante vermelho (só ativo no modo escuro).
+- **`GlowCard`** — card com borda e sombra vermelha, usado como moldura dos formulários.
 
 ## Roteamento
 

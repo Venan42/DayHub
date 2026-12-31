@@ -52,7 +52,11 @@ class AppShell extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   children: [
-                    const Icon(Icons.bolt, size: 28, color: AppColors.yellow),
+                    const Icon(
+                      Icons.bolt,
+                      size: 28,
+                      color: AppColors.accentRedMuted,
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       'DAYHUB',

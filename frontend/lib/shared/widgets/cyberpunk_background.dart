@@ -47,10 +47,10 @@ class _CyberpunkBackgroundState extends State<CyberpunkBackground>
                 colors: isDark
                     ? [
                         AppColors.black,
-                        const Color(0xFF161300),
+                        const Color(0xFF160D0D),
                         AppColors.black,
                       ]
-                    : [AppColors.white, const Color(0xFFFFFBE6)],
+                    : [AppColors.white, const Color(0xFFFFF5F5)],
               ),
             ),
           ),
@@ -72,7 +72,7 @@ class _CyberpunkBackgroundState extends State<CyberpunkBackground>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        AppColors.yellow.withValues(alpha: 0.10 + t * 0.05),
+                        AppColors.accentRed.withValues(alpha: 0.10 + t * 0.05),
                         Colors.transparent,
                       ],
                     ),
@@ -91,7 +91,7 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.yellowMuted.withValues(alpha: 0.06)
+      ..color = AppColors.accentRedMuted.withValues(alpha: 0.06)
       ..strokeWidth = 1;
 
     const spacing = 40.0;
@@ -104,7 +104,7 @@ class _GridPainter extends CustomPainter {
     }
 
     final accentPaint = Paint()
-      ..color = AppColors.yellow.withValues(alpha: 0.04)
+      ..color = AppColors.accentRed.withValues(alpha: 0.04)
       ..strokeWidth = 2;
     canvas.drawLine(
       Offset(0, size.height * 0.3),

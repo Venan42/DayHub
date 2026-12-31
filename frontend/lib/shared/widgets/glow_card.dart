@@ -15,13 +15,13 @@ class GlowCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark ? AppColors.blackSurface : Colors.white,
         border: Border.all(
-          color: isDark ? AppColors.yellow : AppColors.darkText,
+          color: isDark ? AppColors.accentRedMuted : AppColors.darkText,
           width: 1.2,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: AppColors.yellowGlow,
+                  color: AppColors.accentRedGlow,
                   blurRadius: 24,
                   spreadRadius: 1,
                 ),

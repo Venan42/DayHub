@@ -104,10 +104,8 @@ class FinanceScreen extends ConsumerWidget {
                       onRetry: () =>
                           ref.invalidate(financeTransactionsProvider),
                     ),
-                    data: (items) => FinanceTransactionList(
-                      transactions: items,
-                      limit: 10,
-                    ),
+                    data: (items) =>
+                        FinanceTransactionList(transactions: items, limit: 10),
                   ),
                   const SizedBox(height: 32),
                   Text(
@@ -186,7 +184,7 @@ class _FinanceShortcut extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         side: BorderSide(
-          color: isDark ? AppColors.yellowMuted : Colors.grey.shade300,
+          color: isDark ? AppColors.accentRedMuted : Colors.grey.shade300,
         ),
       ),
       child: InkWell(
@@ -299,9 +297,9 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderColor = highlighted
-        ? AppColors.yellow
+        ? AppColors.accentRed
         : isDark
-        ? AppColors.yellowMuted
+        ? AppColors.accentRedMuted
         : Colors.grey.shade300;
 
     return Container(

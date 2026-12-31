@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
@@ -87,24 +86,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           Container(
                             width: 4,
                             height: 28,
-                            color: AppColors.yellow,
+                            color: AppColors.accentRed,
                           ),
                           const SizedBox(width: 12),
                           Text(
                             'CRIAR CONTA',
-                            style: GoogleFonts.orbitron(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 2,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 28),
                       TextFormField(
                         controller: _nameController,
-                        style: GoogleFonts.jetBrainsMono(),
+                        style: Theme.of(context).textTheme.bodyLarge,
                         decoration: InputDecoration(
                           labelText: 'NOME',
                           errorText: authState.fieldErrors['name'],
@@ -115,7 +117,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _emailController,
-                        style: GoogleFonts.jetBrainsMono(),
+                        style: Theme.of(context).textTheme.bodyLarge,
                         decoration: InputDecoration(
                           labelText: 'E-MAIL',
                           errorText: authState.fieldErrors['email'],
@@ -127,7 +129,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _passwordController,
-                        style: GoogleFonts.jetBrainsMono(),
+                        style: Theme.of(context).textTheme.bodyLarge,
                         decoration: InputDecoration(
                           labelText: 'SENHA',
                           errorText: authState.fieldErrors['password'],
@@ -159,9 +161,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   onPressed: _submit,
                                   child: Text(
                                     'CADASTRAR',
-                                    style: GoogleFonts.orbitron(
-                                      letterSpacing: 2,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(letterSpacing: 1),
                                   ),
                                 ),
                         ),

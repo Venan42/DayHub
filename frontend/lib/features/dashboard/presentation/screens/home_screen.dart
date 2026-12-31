@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -22,10 +21,10 @@ class HomeScreen extends ConsumerWidget {
           children: [
             Text(
               'Olá, ${user?.name.split(' ').first ?? ''}',
-              style: GoogleFonts.orbitron(
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 1,
+                letterSpacing: 0.3,
               ),
             ),
             const SizedBox(height: 4),
@@ -67,7 +66,10 @@ class HomeScreen extends ConsumerWidget {
             ),
 
             const SizedBox(height: 32),
-            Text('RESUMO DO MÊS', style: Theme.of(context).textTheme.labelMedium),
+            Text(
+              'RESUMO DO MÊS',
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
             const SizedBox(height: 12),
 
             Container(
@@ -75,18 +77,24 @@ class HomeScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 border: Border.all(
-                  color: isDark ? AppColors.yellowMuted : Colors.grey.shade300,
+                  color: isDark
+                      ? AppColors.accentRedMuted
+                      : Colors.grey.shade300,
                 ),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.insights_outlined,
-                    color: isDark ? AppColors.yellow : AppColors.darkText,
+                    color: isDark
+                        ? AppColors.accentRedMuted
+                        : AppColors.darkText,
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
-                    child: Text('Resumo financeiro aparecerá aqui assim que o módulo estiver pronto.'),
+                    child: Text(
+                      'Resumo financeiro aparecerá aqui assim que o módulo estiver pronto.',
+                    ),
                   ),
                 ],
               ),
@@ -119,7 +127,7 @@ class _QuickActionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           border: Border.all(
-            color: isDark ? AppColors.yellowMuted : Colors.grey.shade300,
+            color: isDark ? AppColors.accentRedMuted : Colors.grey.shade300,
           ),
         ),
         child: Column(
@@ -128,13 +136,14 @@ class _QuickActionCard extends StatelessWidget {
             Icon(
               icon,
               size: 32,
-              color: isDark ? AppColors.yellow : AppColors.darkText,
+              color: isDark ? AppColors.accentRedMuted : AppColors.darkText,
             ),
             const SizedBox(height: 8),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 13),
             ),
           ],
         ),

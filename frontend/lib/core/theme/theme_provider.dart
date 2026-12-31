@@ -5,6 +5,7 @@ import '../providers/core_providers.dart';
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   static const _key = 'theme_mode';
+  int _toggleCount = 0;
 
   @override
   ThemeMode build() {
@@ -13,7 +14,10 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   }
 
   Future<void> _load() async {
+    final toggleCount = _toggleCount;
     final saved = await ref.read(secureStorageProvider).read(key: _key);
+    if (toggleCount != _toggleCount) return;
+
     if (saved == 'light') {
       state = ThemeMode.light;
     } else if (saved == 'dark') {
@@ -22,6 +26,7 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
   }
 
   Future<void> toggle() async {
+    _toggleCount++;
     state = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     await ref
         .read(secureStorageProvider)

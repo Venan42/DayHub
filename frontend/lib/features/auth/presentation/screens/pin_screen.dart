@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -115,7 +114,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                           Container(
                             width: 4,
                             height: 28,
-                            color: AppColors.yellow,
+                            color: AppColors.accentRed,
                           ),
                           const SizedBox(width: 12),
                           Text(
@@ -124,12 +123,15 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                                 : widget.isChange
                                 ? 'ALTERAR PIN'
                                 : 'DESBLOQUEAR',
-                            style: GoogleFonts.orbitron(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 2,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
                           ),
                         ],
                       ),
@@ -140,7 +142,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                             : widget.isChange
                             ? 'Defina um novo PIN de 6 dígitos para este dispositivo.'
                             : 'Digite seu PIN para continuar.',
-                        style: GoogleFonts.jetBrainsMono(fontSize: 13),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 24),
                       TextFormField(
@@ -151,7 +153,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                           LengthLimitingTextInputFormatter(PinCode.length),
                         ],
                         obscureText: true,
-                        style: GoogleFonts.jetBrainsMono(),
+                        style: Theme.of(context).textTheme.bodyLarge,
                         decoration: const InputDecoration(
                           labelText: 'PIN DE 6 DÍGITOS',
                           counterText: '',
@@ -171,7 +173,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                             LengthLimitingTextInputFormatter(PinCode.length),
                           ],
                           obscureText: true,
-                          style: GoogleFonts.jetBrainsMono(),
+                          style: Theme.of(context).textTheme.bodyLarge,
                           decoration: const InputDecoration(
                             labelText: 'CONFIRME O PIN',
                             counterText: '',
@@ -192,7 +194,8 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                                   widget.isSetup || widget.isChange
                                       ? 'SALVAR PIN'
                                       : 'DESBLOQUEAR',
-                                  style: GoogleFonts.orbitron(letterSpacing: 2),
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(letterSpacing: 1),
                                 ),
                               ),
                       ),
@@ -217,7 +220,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                           },
                           child: Text(
                             'Esqueci meu PIN — entrar com senha',
-                            style: GoogleFonts.jetBrainsMono(fontSize: 13),
+                            style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ),
                     ],
