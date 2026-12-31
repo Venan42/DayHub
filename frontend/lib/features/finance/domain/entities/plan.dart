@@ -64,6 +64,8 @@ class Plan {
     required this.essential,
     required this.personal,
     required this.items,
+    this.essentialPercent = 50,
+    this.personalPercent = 30,
   });
 
   factory Plan.fromJson(Map<String, dynamic> json) => Plan(
@@ -79,6 +81,8 @@ class Plan {
     items: (json['items'] as List<dynamic>)
         .map((item) => PlanItem.fromJson(item as Map<String, dynamic>))
         .toList(),
+    essentialPercent: json['essential_percent'] as int,
+    personalPercent: json['personal_percent'] as int,
   );
 
   final String id;
@@ -89,6 +93,8 @@ class Plan {
   final BucketSummary essential;
   final BucketSummary personal;
   final List<PlanItem> items;
+  final int essentialPercent;
+  final int personalPercent;
 
   BucketSummary summaryOf(PlanBucket bucket) =>
       bucket == PlanBucket.essential ? essential : personal;

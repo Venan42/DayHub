@@ -91,19 +91,28 @@ abstract interface class FinanceRepository {
 
   Future<Plan?> getPlan(int year, int month);
 
-  Future<void> createPlan(int year, int month, String expectedAmount);
+  Future<void> createPlan(
+    int year,
+    int month,
+    String expectedAmount,
+    int essentialPercent,
+    int personalPercent,
+  );
 
-  Future<void> updatePlan(String planId, String expectedAmount);
+  Future<void> updatePlan(String planId, String expectedAmount,
+    int essentialPercent, int personalPercent);
 
   Future<void> removePlan(String planId);
 
-  Future<void> addPlanItem(String planId, {
+  Future<void> addPlanItem(
+    String planId, {
     required String description,
     required String amount,
     required PlanBucket bucket,
   });
 
-  Future<void> updatePlanItem(String itemId, {
+  Future<void> updatePlanItem(
+    String itemId, {
     required String description,
     required String amount,
     required PlanBucket bucket,

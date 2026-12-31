@@ -93,9 +93,9 @@ abstract interface class FinanceRemoteDataSource {
 
   Future<Plan?> getPlan(int year, int month);
 
-  Future<void> createPlan(int year, int month, String expectedAmount);
+  Future<void> createPlan(int year, int month, String expectedAmount, int essentialPercent, int personalPercent);
 
-  Future<void> updatePlan(String planId, String expectedAmount);
+  Future<void> updatePlan(String planId, String expectedAmount, int essentialPercent, int personalPercent);
 
   Future<void> removePlan(String planId);
 
@@ -417,21 +417,27 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }
 
   @override
-  Future<void> createPlan(int year, int month, String expectedAmount) =>
+  Future<void> createPlan(int year, int month, String expectedAmount, int essentialPercent, int personalPercent) =>
       _dio.post<void>(
         '/finance/plans',
         data: {
           'year': year,
           'month': month,
           'expected_amount': expectedAmount,
+          'essential_percent': essentialPercent,
+          'personal_percent': personalPercent,
         },
       );
 
   @override
-  Future<void> updatePlan(String planId, String expectedAmount) =>
+  Future<void> updatePlan(String planId, String expectedAmount, int essentialPercent, int personalPercent) =>
       _dio.put<void>(
         '/finance/plans/$planId',
-        data: {'expected_amount': expectedAmount},
+        data: {
+          'expected_amount': expectedAmount,
+          'essential_percent': essentialPercent,
+          'personal_percent': personalPercent,
+        },
       );
 
   @override

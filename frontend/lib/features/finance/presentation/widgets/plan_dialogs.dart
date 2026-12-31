@@ -130,23 +130,60 @@ Future<void> showPlanDialog(
   Plan? plan,
 }) {
   var amount = plan?.expectedAmount ?? '';
+  var essential = '${plan?.essentialPercent ?? 50}';
+  var personal = '${plan?.personalPercent ?? 30}';
+
+  String? validatePercent(String? value) {
+    final n = int.tryParse(value ?? '');
+    if (n == null || n < 0 || n > 100) return 'Use um número de 0 a 100';
+    final total =
+        (int.tryParse(essential) ?? 0) + (int.tryParse(personal) ?? 0);
+    return total > 100 ? 'A soma não pode passar de 100%' : null;
+  }
+
   return _show(
     context,
     _ActionDialog(
-      title: plan == null ? 'Criar plano' : 'Editar renda esperada',
+      title: plan == null ? 'Criar plano' : 'Editar plano',
       onConfirm: (repository) {
         final value = normalizeFinanceAmount(amount);
+        final e = int.parse(essential);
+        final p = int.parse(personal);
         return plan == null
-            ? repository.createPlan(period.year, period.month, value)
-            : repository.updatePlan(plan.id, value);
+            ? repository.createPlan(period.year, period.month, value, e, p)
+            : repository.updatePlan(plan.id, value, e, p);
       },
-      builder: (context, ref) => TextFormField(
-        initialValue: amount,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: const InputDecoration(labelText: 'Renda esperada no mês'),
-        validator: (value) => _validateMoney(value, allowZero: true),
-        onChanged: (value) => amount = value,
+      builder: (context, ref) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            initialValue: amount,
+            autofocus: true,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            decoration:
+                const InputDecoration(labelText: 'Renda esperada no mês'),
+            validator: (value) => _validateMoney(value, allowZero: true),
+            onChanged: (value) => amount = value,
+          ),
+          TextFormField(
+            initialValue: essential,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Essencial (%)'),
+            validator: validatePercent,
+            onChanged: (value) => essential = value,
+          ),
+          TextFormField(
+            initialValue: personal,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Pessoal (%)',
+              helperText: 'O restante vai para a reserva',
+            ),
+            validator: validatePercent,
+            onChanged: (value) => personal = value,
+          ),
+        ],
       ),
     ),
   );

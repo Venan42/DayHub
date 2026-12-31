@@ -208,12 +208,13 @@ class FinanceRepositoryImpl implements FinanceRepository {
       _remoteDataSource.getPlan(year, month);
 
   @override
-  Future<void> createPlan(int year, int month, String expectedAmount) =>
-      _remoteDataSource.createPlan(year, month, expectedAmount);
+  Future<void> createPlan(int year, int month, String expectedAmount,
+    int essentialPercent, int personalPercent) =>
+      _remoteDataSource.createPlan(year, month, expectedAmount, essentialPercent, personalPercent);
 
   @override
-  Future<void> updatePlan(String planId, String expectedAmount) =>
-      _remoteDataSource.updatePlan(planId, expectedAmount);
+  Future<void> updatePlan(String planId, String expectedAmount, int essentialPercent, int personalPercent) =>
+      _remoteDataSource.updatePlan(planId, expectedAmount, essentialPercent, personalPercent);
 
   @override
   Future<void> removePlan(String planId) =>

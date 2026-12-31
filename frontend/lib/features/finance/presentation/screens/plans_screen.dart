@@ -147,7 +147,8 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                 '${formatFinanceCurrency(plan.expectedAmount)}',
               ),
               Text(
-                'Reserva (20%): ${formatFinanceCurrency(plan.reserveAmount)}',
+                'Reserva (${100 - plan.essentialPercent - plan.personalPercent}%): '
+                '${formatFinanceCurrency(plan.reserveAmount)}',
               ),
               Text('Já pago: ${formatFinanceCurrency(plan.paidTotal)}'),
               const SizedBox(height: 8),
@@ -157,7 +158,7 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                   TextButton(
                     onPressed: () =>
                         showPlanDialog(context, period: period, plan: plan),
-                    child: const Text('Editar renda'),
+                    child: const Text('Editar plano'),
                   ),
                   TextButton(
                     onPressed: () => showRemovePlanDialog(context, plan),
