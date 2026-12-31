@@ -37,7 +37,8 @@ class CreditCardsScreen extends ConsumerWidget {
                   for (final card in items)
                     _CreditCardTile(
                       card: card,
-                      onEdit: () => showCreditCardFormDialog(context, card: card),
+                      onEdit: () =>
+                          showCreditCardFormDialog(context, card: card),
                     ),
                 ],
               ),
@@ -70,7 +71,10 @@ class _CreditCardTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(card.name, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    card.name,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   Text('${card.bank} · •••• ${card.lastFour}'),
                   Text(
                     'Fechamento ${card.closingDay} · Vencimento ${card.dueDay}',
@@ -123,8 +127,7 @@ class _CreditCardFormDialog extends ConsumerStatefulWidget {
       _CreditCardFormDialogState();
 }
 
-class _CreditCardFormDialogState
-    extends ConsumerState<_CreditCardFormDialog> {
+class _CreditCardFormDialogState extends ConsumerState<_CreditCardFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _bankController;
@@ -185,18 +188,24 @@ class _CreditCardFormDialogState
                 if (_error != null)
                   Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(labelText: 'Nome do cartão'),
+                  decoration: const InputDecoration(
+                    labelText: 'Nome do cartão',
+                  ),
                   validator: _requiredValidator('Informe o nome do cartão.'),
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _bankController,
                   decoration: const InputDecoration(labelText: 'Banco'),
                   validator: _requiredValidator('Informe o banco.'),
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _limitController,
                   decoration: const InputDecoration(labelText: 'Limite'),
@@ -205,6 +214,7 @@ class _CreditCardFormDialogState
                   ),
                   validator: validateFinanceAmount,
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _closingDayController,
                   decoration: const InputDecoration(
@@ -213,6 +223,7 @@ class _CreditCardFormDialogState
                   keyboardType: TextInputType.number,
                   validator: _validateDay,
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _dueDayController,
                   decoration: const InputDecoration(
@@ -221,6 +232,7 @@ class _CreditCardFormDialogState
                   keyboardType: TextInputType.number,
                   validator: _validateDay,
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _lastFourController,
                   decoration: const InputDecoration(
@@ -233,6 +245,7 @@ class _CreditCardFormDialogState
                       ? 'Informe exatamente quatro dígitos.'
                       : null,
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _expirationDateController,
                   decoration: const InputDecoration(

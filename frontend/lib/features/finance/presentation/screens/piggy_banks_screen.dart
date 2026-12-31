@@ -171,6 +171,7 @@ class _CreatePiggyBankDialogState
                       ? 'Informe o nome do cofrinho.'
                       : null,
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _objectiveController,
                   decoration: const InputDecoration(
@@ -184,6 +185,7 @@ class _CreatePiggyBankDialogState
                     return validateFinanceAmount(value);
                   },
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _getUntilController,
                   decoration: const InputDecoration(
@@ -344,6 +346,7 @@ class _PiggyBankContributionDialogState
                             .toList(),
                         onChanged: (value) => setState(() => _walletId = value),
                       ),
+                      const SizedBox(height: 12),
                       TextFormField(
                         controller: _amountController,
                         decoration: const InputDecoration(labelText: 'Valor'),

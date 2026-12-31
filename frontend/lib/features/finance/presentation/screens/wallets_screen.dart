@@ -35,8 +35,7 @@ class WalletsScreen extends ConsumerWidget {
             : ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  for (final wallet in items)
-                    _WalletCard(wallet: wallet),
+                  for (final wallet in items) _WalletCard(wallet: wallet),
                 ],
               ),
       ),
@@ -149,7 +148,9 @@ class _CreateWalletDialogState extends ConsumerState<_CreateWalletDialog> {
                 if (_error != null)
                   Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 TextFormField(
                   controller: _nameController,
@@ -158,16 +159,16 @@ class _CreateWalletDialogState extends ConsumerState<_CreateWalletDialog> {
                       ? 'Informe o nome da carteira.'
                       : null,
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _balanceController,
-                  decoration: const InputDecoration(
-                    labelText: 'Saldo inicial',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Saldo inicial'),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   validator: validateNonnegativeFinanceAmount,
                 ),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _category,
                   decoration: const InputDecoration(labelText: 'Tipo'),
@@ -179,15 +180,16 @@ class _CreateWalletDialogState extends ConsumerState<_CreateWalletDialog> {
                     if (value != null) setState(() => _category = value);
                   },
                 ),
-                if (_category == 'bank')
+                if (_category == 'bank') ...[
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _bankController,
                     decoration: const InputDecoration(labelText: 'Banco'),
-                    validator: (value) =>
-                        value == null || value.trim().isEmpty
+                    validator: (value) => value == null || value.trim().isEmpty
                         ? 'Informe o banco.'
                         : null,
                   ),
+                ],
               ],
             ),
           ),
@@ -221,12 +223,14 @@ class _CreateWalletDialogState extends ConsumerState<_CreateWalletDialog> {
 
     try {
       await financeRequest(
-        () => ref.read(financeRepositoryProvider).createWallet(
-          name: _nameController.text.trim(),
-          balance: normalizeFinanceAmount(_balanceController.text),
-          category: _category,
-          bank: _category == 'bank' ? _bankController.text.trim() : null,
-        ),
+        () => ref
+            .read(financeRepositoryProvider)
+            .createWallet(
+              name: _nameController.text.trim(),
+              balance: normalizeFinanceAmount(_balanceController.text),
+              category: _category,
+              bank: _category == 'bank' ? _bankController.text.trim() : null,
+            ),
       );
       ref
         ..invalidate(financeWalletsProvider)

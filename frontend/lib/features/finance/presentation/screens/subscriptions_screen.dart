@@ -175,6 +175,7 @@ class _CreateSubscriptionDialogState
                     ? 'Informe o nome do serviço.'
                     : null,
               ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _amountController,
                 decoration: const InputDecoration(labelText: 'Valor'),
@@ -183,6 +184,7 @@ class _CreateSubscriptionDialogState
                 ),
                 validator: validateFinanceAmount,
               ),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _billingCycle,
                 decoration: const InputDecoration(labelText: 'Cobrança'),

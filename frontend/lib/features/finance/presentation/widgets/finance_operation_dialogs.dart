@@ -158,6 +158,7 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
                   .toList(),
               onChanged: (value) => setState(() => _walletId = value),
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _amountController,
               decoration: const InputDecoration(labelText: 'Valor'),
@@ -166,6 +167,7 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
               ),
               validator: validateFinanceAmount,
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _counterpartyController,
               decoration: InputDecoration(
@@ -179,10 +181,12 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
                         ? 'Informe o destino da saída.'
                         : null,
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _categoryController,
               decoration: const InputDecoration(labelText: 'Categoria'),
             ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _descriptionController,
               decoration: const InputDecoration(labelText: 'Descrição'),
@@ -303,6 +307,7 @@ class _IncomeSeparationDialogState
                   ),
                   validator: validateFinanceAmount,
                 ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _sourceController,
                   decoration: const InputDecoration(labelText: 'Origem'),
@@ -310,6 +315,7 @@ class _IncomeSeparationDialogState
                       ? 'Informe a origem da renda.'
                       : null,
                 ),
+                const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: _category,
                   decoration: const InputDecoration(
@@ -323,7 +329,8 @@ class _IncomeSeparationDialogState
                     if (value != null) setState(() => _category = value);
                   },
                 ),
-                if (_category == 'bank')
+                if (_category == 'bank') ...[
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _bankController,
                     decoration: const InputDecoration(labelText: 'Banco'),
@@ -333,6 +340,7 @@ class _IncomeSeparationDialogState
                         ? 'Informe o banco.'
                         : null,
                   ),
+                ],
               ],
             ),
           ),

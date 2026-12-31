@@ -47,6 +47,10 @@ void main() {
 
     expect(find.text('Nova carteira'), findsNWidgets(2));
     expect(find.text('Saldo inicial'), findsOneWidget);
+
+    final nameField = tester.getRect(find.byType(TextFormField).at(0));
+    final balanceField = tester.getRect(find.byType(TextFormField).at(1));
+    expect(balanceField.top - nameField.bottom, greaterThanOrEqualTo(12));
   });
 
   testWidgets(
