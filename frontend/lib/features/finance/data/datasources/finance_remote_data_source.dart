@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../domain/entities/plan.dart';
 import '../models/finance_transaction_model.dart';
 import '../models/finance_summary_model.dart';
 import '../models/finance_subscription_model.dart';
@@ -89,6 +90,32 @@ abstract interface class FinanceRemoteDataSource {
     String? category,
     String? bank,
   });
+
+  Future<Plan?> getPlan(int year, int month);
+
+  Future<void> createPlan(int year, int month, String expectedAmount);
+
+  Future<void> updatePlan(String planId, String expectedAmount);
+
+  Future<void> removePlan(String planId);
+
+  Future<void> addPlanItem(String planId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  });
+
+  Future<void> updatePlanItem(String itemId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  });
+
+  Future<void> removePlanItem(String itemId);
+
+  Future<void> payPlanItem(String itemId, String walletId);
+
+  Future<void> unpayPlanItem(String itemId);
 }
 
 class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
@@ -376,4 +403,82 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
       'expiration_date': expirationDate.toIso8601String().substring(0, 10),
     };
   }
+
+  // Planejamento
+  @override
+  Future<Plan?> getPlan(int year, int month) async {
+    final response = await _dio.get<List<dynamic>>(
+      '/finance/plans',
+      queryParameters: {'year': year, 'month': month},
+    );
+    final plans = response.data ?? const [];
+    if (plans.isEmpty) return null;
+    return Plan.fromJson(plans.first as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> createPlan(int year, int month, String expectedAmount) =>
+      _dio.post<void>(
+        '/finance/plans',
+        data: {
+          'year': year,
+          'month': month,
+          'expected_amount': expectedAmount,
+        },
+      );
+
+  @override
+  Future<void> updatePlan(String planId, String expectedAmount) =>
+      _dio.put<void>(
+        '/finance/plans/$planId',
+        data: {'expected_amount': expectedAmount},
+      );
+
+  @override
+  Future<void> removePlan(String planId) =>
+      _dio.delete<void>('/finance/plans/$planId');
+
+  @override
+  Future<void> addPlanItem(
+    String planId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  }) => _dio.post<void>(
+    '/finance/plans/$planId/items',
+    data: {
+      'description': description,
+      'amount': amount,
+      'bucket': bucket.name,
+    },
+  );
+
+  @override
+  Future<void> updatePlanItem(
+    String itemId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  }) => _dio.put<void>(
+    '/finance/plan-items/$itemId',
+    data: {
+      'description': description,
+      'amount': amount,
+      'bucket': bucket.name,
+    },
+  );
+
+  @override
+  Future<void> removePlanItem(String itemId) =>
+      _dio.delete<void>('/finance/plan-items/$itemId');
+
+  @override
+  Future<void> payPlanItem(String itemId, String walletId) => _dio.post<void>(
+    '/finance/plan-items/$itemId/pay',
+    data: {'wallet_id': walletId},
+  );
+
+  @override
+  Future<void> unpayPlanItem(String itemId) =>
+      _dio.post<void>('/finance/plan-items/$itemId/unpay');
 }

@@ -3,6 +3,7 @@ import '../../domain/entities/finance_subscription.dart';
 import '../../domain/entities/finance_transaction.dart';
 import '../../domain/entities/credit_card.dart';
 import '../../domain/entities/piggy_bank.dart';
+import '../../domain/entities/plan.dart';
 import '../../domain/entities/wallet.dart';
 import '../../domain/repositories/finance_repository.dart';
 import '../datasources/finance_remote_data_source.dart';
@@ -201,4 +202,58 @@ class FinanceRepositoryImpl implements FinanceRepository {
       bank: bank,
     );
   }
+
+  @override
+  Future<Plan?> getPlan(int year, int month) =>
+      _remoteDataSource.getPlan(year, month);
+
+  @override
+  Future<void> createPlan(int year, int month, String expectedAmount) =>
+      _remoteDataSource.createPlan(year, month, expectedAmount);
+
+  @override
+  Future<void> updatePlan(String planId, String expectedAmount) =>
+      _remoteDataSource.updatePlan(planId, expectedAmount);
+
+  @override
+  Future<void> removePlan(String planId) =>
+      _remoteDataSource.removePlan(planId);
+
+  @override
+  Future<void> addPlanItem(String planId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  }) =>
+      _remoteDataSource.addPlanItem(
+        planId,
+        description: description,
+        amount: amount,
+        bucket: bucket,
+      );
+
+  @override
+  Future<void> updatePlanItem(String itemId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  }) =>
+      _remoteDataSource.updatePlanItem(
+        itemId,
+        description: description,
+        amount: amount,
+        bucket: bucket,
+      );
+
+  @override
+  Future<void> removePlanItem(String itemId) =>
+      _remoteDataSource.removePlanItem(itemId);
+
+  @override
+  Future<void> payPlanItem(String itemId, String walletId) =>
+      _remoteDataSource.payPlanItem(itemId, walletId);
+
+  @override
+  Future<void> unpayPlanItem(String itemId) =>
+      _remoteDataSource.unpayPlanItem(itemId);
 }

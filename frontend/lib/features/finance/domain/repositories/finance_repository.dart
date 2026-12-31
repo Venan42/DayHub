@@ -3,6 +3,7 @@ import '../entities/finance_subscription.dart';
 import '../entities/finance_transaction.dart';
 import '../entities/credit_card.dart';
 import '../entities/piggy_bank.dart';
+import '../entities/plan.dart';
 import '../entities/wallet.dart';
 
 abstract interface class FinanceRepository {
@@ -87,4 +88,30 @@ abstract interface class FinanceRepository {
     String? category,
     String? bank,
   });
+
+  Future<Plan?> getPlan(int year, int month);
+
+  Future<void> createPlan(int year, int month, String expectedAmount);
+
+  Future<void> updatePlan(String planId, String expectedAmount);
+
+  Future<void> removePlan(String planId);
+
+  Future<void> addPlanItem(String planId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  });
+
+  Future<void> updatePlanItem(String itemId, {
+    required String description,
+    required String amount,
+    required PlanBucket bucket,
+  });
+
+  Future<void> removePlanItem(String itemId);
+
+  Future<void> payPlanItem(String itemId, String walletId);
+
+  Future<void> unpayPlanItem(String itemId);
 }

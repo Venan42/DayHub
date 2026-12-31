@@ -14,12 +14,14 @@ import '../../features/finance/presentation/screens/credit_cards_screen.dart';
 import '../../features/finance/presentation/screens/finance_screen.dart';
 import '../../features/finance/presentation/screens/finance_transactions_screen.dart';
 import '../../features/finance/presentation/screens/piggy_banks_screen.dart';
+import '../../features/finance/presentation/screens/plans_screen.dart';
 import '../../features/finance/presentation/screens/subscriptions_screen.dart';
 import '../../features/finance/presentation/screens/wallets_screen.dart';
 import '../../features/modules/presentation/screens/modules_screen.dart';
 import '../navigation/app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // O router é criado uma única vez; este notifier só reavalia o redirect.
   final authChanges = ValueNotifier(0);
   ref.listen(authProvider, (_, _) => authChanges.value++);
 
@@ -105,6 +107,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/finance/piggy-banks',
             builder: (context, state) => const PiggyBanksScreen(),
+          ),
+          GoRoute(
+            path: '/finance/plans',
+            builder: (context, state) => const PlansScreen(),
           ),
           GoRoute(
             path: '/finance/subscriptions',

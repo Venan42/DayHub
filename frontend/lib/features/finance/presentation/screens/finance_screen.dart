@@ -125,6 +125,12 @@ class FinanceScreen extends ConsumerWidget {
                         childAspectRatio: columns == 1 ? 4.2 : 1.8,
                         children: const [
                           _FinanceShortcut(
+                            title: 'Planejamento',
+                            subtitle: 'Gastos previstos para o mês',
+                            icon: Icons.event_note_outlined,
+                            path: '/finance/plans',
+                          ),
+                          _FinanceShortcut(
                             title: 'Carteiras',
                             subtitle: 'Contas e dinheiro disponível',
                             icon: Icons.account_balance_wallet_outlined,

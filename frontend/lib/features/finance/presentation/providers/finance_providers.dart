@@ -11,6 +11,7 @@ import '../../domain/entities/finance_transaction.dart';
 import '../../domain/entities/credit_card.dart';
 import '../../domain/entities/piggy_bank.dart';
 import '../../domain/entities/wallet.dart';
+import '../../domain/entities/plan.dart';
 import '../../domain/repositories/finance_repository.dart';
 
 Future<T> financeRequest<T>(Future<T> Function() request) async {
@@ -57,15 +58,26 @@ final financePiggyBanksProvider = FutureProvider<List<PiggyBank>>((ref) {
   );
 });
 
-final financeSubscriptionsProvider =
-    FutureProvider<List<FinanceSubscription>>((ref) {
-      return financeRequest(
-        () => ref.watch(financeRepositoryProvider).getSubscriptions(),
-      );
-    });
+final financeSubscriptionsProvider = FutureProvider<List<FinanceSubscription>>((
+  ref,
+) {
+  return financeRequest(
+    () => ref.watch(financeRepositoryProvider).getSubscriptions(),
+  );
+});
 
 final financeCreditCardsProvider = FutureProvider<List<CreditCard>>((ref) {
   return financeRequest(
     () => ref.watch(financeRepositoryProvider).getCreditCards(),
   );
+});
+
+typedef PlanMonth = ({int year, int month});
+
+final planProvider = FutureProvider.autoDispose.family<Plan?, PlanMonth>((
+  ref,
+  period,
+) {
+  final repository = ref.watch(financeRepositoryProvider);
+  return financeRequest(() => repository.getPlan(period.year, period.month));
 });
