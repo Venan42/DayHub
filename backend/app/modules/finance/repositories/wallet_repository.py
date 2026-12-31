@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import Literal
 
 from beanie import PydanticObjectId
+from bson import Decimal128
 
 from app.modules.finance.exceptions import ObjectNotFoundError
 from app.modules.finance.models import Wallet
@@ -97,3 +98,22 @@ class WalletRepository:
                 "updated_at": datetime.now(UTC),
             }
         )
+
+    @staticmethod
+    async def change_balance(
+        wallet_id: PydanticObjectId,
+        user_id: PydanticObjectId,
+        delta: Decimal,
+    ) -> bool:
+        """Soma delta ao saldo atomicamente, sem deixá-lo negativo."""
+        query: dict = {"_id": wallet_id, "user_id": user_id}
+        if delta < 0:
+            query["balance"] = {"$gte": Decimal128(-delta)}
+        result = await Wallet.get_pymongo_collection().update_one(
+            query,
+            {
+                "$inc": {"balance": Decimal128(delta)},
+                "$set": {"updated_at": datetime.now(UTC)},
+            },
+        )
+        return result.modified_count == 1

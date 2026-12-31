@@ -1,8 +1,11 @@
 from datetime import UTC, date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from beanie import DecimalAnnotation, Document, Indexed, PydanticObjectId
 from pydantic import Field, model_validator
+from pymongo import ASCENDING, IndexModel
+
+from app.modules.finance.allocation import SpendingBucket
 
 
 class BaseFinanceDocument(Document):
@@ -103,3 +106,32 @@ class PiggyBank(BaseFinanceDocument):
 
     class Settings:
         name = "piggy_banks"
+
+
+class Plan(BaseFinanceDocument):
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    expected_amount: DecimalAnnotation = Field(ge=0)
+
+    class Settings:
+        name = "plans"
+        indexes: ClassVar[list[IndexModel]] = [
+            IndexModel(
+                [("user_id", ASCENDING), ("year", ASCENDING), ("month", ASCENDING)],
+                unique=True,
+            )
+        ]
+
+
+class PlanItem(BaseFinanceDocument):
+    plan_id: Annotated[PydanticObjectId, Indexed()]
+    description: str = Field(min_length=1, max_length=100)
+    bucket: SpendingBucket
+    amount: DecimalAnnotation = Field(gt=0)
+    paid: bool = False
+    paid_at: datetime | None = None
+    wallet_id: PydanticObjectId | None = None
+    outcome_id: PydanticObjectId | None = None
+
+    class Settings:
+        name = "plan_items"

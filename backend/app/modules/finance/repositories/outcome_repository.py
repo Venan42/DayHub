@@ -16,8 +16,10 @@ class OutcomeRepository:
         date: datetime,
         category: str | None = None,
         description: str | None = None,
+        outcome_id: PydanticObjectId | None = None,
     ) -> Outcome:
         outcome = Outcome(
+            id=outcome_id,
             user_id=user_id,
             amount=amount,
             money_to=money_to,

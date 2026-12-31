@@ -1,7 +1,10 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+from app.modules.finance.allocation import SpendingBucket
 
 
 class CreateCreditCard(BaseModel):
@@ -188,3 +191,56 @@ class SeparateIncomesResponse(BaseModel):
 class PayCreditCardInvoice(BaseModel):
     credit_card_invoice_id: str
     wallet_id: str
+
+
+class CreatePlan(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    expected_amount: Decimal = Field(ge=0, decimal_places=2)
+
+
+class UpdatePlan(BaseModel):
+    expected_amount: Decimal = Field(ge=0, decimal_places=2)
+
+
+class PlanItemData(BaseModel):
+    description: str = Field(min_length=1, max_length=100)
+    bucket: SpendingBucket
+    amount: Decimal = Field(gt=0, decimal_places=2)
+
+
+class PayPlanItem(BaseModel):
+    wallet_id: str | None = None
+
+
+class PlanItemResponse(BaseModel):
+    id: str
+    plan_id: str
+    description: str
+    bucket: SpendingBucket
+    amount: str
+    paid: bool
+    paid_at: datetime | None
+    wallet_id: str | None
+    outcome_id: str | None
+
+
+class BucketSummary(BaseModel):
+    limit: str
+    planned: str
+    paid: str
+    available: str
+
+
+class PlanResponse(BaseModel):
+    id: str
+    year: int
+    month: int
+    expected_amount: str
+    items_total: str
+    paid_total: str
+    available: str
+    essential: BucketSummary
+    personal: BucketSummary
+    reserve_amount: str
+    items: list[PlanItemResponse]
