@@ -4,7 +4,29 @@ import 'app_colors.dart';
 
 class AppTheme {
   static ThemeData get dark {
-    final base = ThemeData.dark(useMaterial3: true);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.accentRed,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: AppColors.accentRed,
+      onPrimary: AppColors.black,
+      primaryContainer: AppColors.accentRed,
+      onPrimaryContainer: AppColors.black,
+      secondary: AppColors.accentRedMuted,
+      secondaryContainer: AppColors.accentRed,
+      onSecondaryContainer: AppColors.black,
+      surface: AppColors.blackSurface,
+      onSurface: AppColors.lightText,
+      surfaceContainerLowest: AppColors.blackSurface,
+      surfaceContainerLow: AppColors.blackSurface,
+      surfaceContainer: AppColors.blackSurface,
+      surfaceContainerHigh: AppColors.blackElevated,
+      surfaceContainerHighest: AppColors.blackElevated,
+      surfaceTint: Colors.transparent,
+      error: AppColors.errorRed,
+      onError: AppColors.white,
+    );
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     final textTheme = base.textTheme.apply(
       bodyColor: AppColors.lightText,
       displayColor: AppColors.lightText,
@@ -12,15 +34,6 @@ class AppTheme {
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.black,
-      colorScheme: base.colorScheme.copyWith(
-        primary: AppColors.accentRed,
-        onPrimary: AppColors.black,
-        secondary: AppColors.accentRedMuted,
-        surface: AppColors.blackSurface,
-        onSurface: AppColors.lightText,
-        error: AppColors.errorRed,
-        onError: AppColors.white,
-      ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.black,
         foregroundColor: AppColors.accentRedMuted,
@@ -102,7 +115,29 @@ class AppTheme {
   }
 
   static ThemeData get light {
-    final base = ThemeData.light(useMaterial3: true);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.accentRedLight,
+      brightness: Brightness.light,
+    ).copyWith(
+      primary: AppColors.accentRedLight,
+      onPrimary: AppColors.white,
+      primaryContainer: AppColors.accentRedLight,
+      onPrimaryContainer: AppColors.white,
+      secondary: AppColors.darkText,
+      secondaryContainer: AppColors.accentRedLight,
+      onSecondaryContainer: AppColors.white,
+      surface: AppColors.white,
+      onSurface: AppColors.darkText,
+      surfaceContainerLowest: AppColors.white,
+      surfaceContainerLow: const Color(0xFFF1F1EE),
+      surfaceContainer: const Color(0xFFF1F1EE),
+      surfaceContainerHigh: const Color(0xFFE9E9E5),
+      surfaceContainerHighest: const Color(0xFFE9E9E5),
+      surfaceTint: Colors.transparent,
+      error: AppColors.errorRed,
+      onError: AppColors.white,
+    );
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     final textTheme = base.textTheme.apply(
       bodyColor: AppColors.darkText,
       displayColor: AppColors.darkText,
@@ -110,15 +145,6 @@ class AppTheme {
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.white,
-      colorScheme: base.colorScheme.copyWith(
-        primary: AppColors.accentRedLight,
-        onPrimary: AppColors.white,
-        secondary: AppColors.darkText,
-        surface: AppColors.white,
-        onSurface: AppColors.darkText,
-        error: AppColors.errorRed,
-        onError: AppColors.white,
-      ),
       textTheme: textTheme.copyWith(
         titleLarge: textTheme.titleLarge?.copyWith(
           color: AppColors.darkText,
