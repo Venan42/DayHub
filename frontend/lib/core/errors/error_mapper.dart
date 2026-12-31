@@ -34,7 +34,11 @@ class ErrorMapper {
       case 400:
         return ValidationFailure(genericMessage, _extractFieldErrors(data));
       case 401:
-        return const UnauthorizedFailure('Credenciais inválidas.');
+        return UnauthorizedFailure(
+          e.requestOptions.path == '/auth/login'
+              ? 'Credenciais inválidas.'
+              : 'Sua sessão expirou. Entre novamente.',
+        );
       case 409:
         return ConflictFailure(genericMessage);
       default:

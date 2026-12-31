@@ -14,7 +14,7 @@ abstract class AuthRemoteDataSource {
     required String password,
   });
 
-  Future<UserModel> getMe(String token);
+  Future<UserModel> getMe();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -57,15 +57,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel> getMe(String token) async {
-    final response = await _dio.get(
-      '/auth/me',
-      options: Options(
-        headers: {
-          'Authorization': 'Bearer $token',
-        },
-      ),
-    );
+  Future<UserModel> getMe() async {
+    final response = await _dio.get('/auth/me');
 
     return UserModel.fromJson(response.data as Map<String, dynamic>);
   }

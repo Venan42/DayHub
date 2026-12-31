@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../../core/network/auth_interceptor.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
@@ -8,8 +9,6 @@ import '../models/user_model.dart';
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final FlutterSecureStorage _storage;
-
-  static const _tokenKey = 'jwt_token';
 
   AuthRepositoryImpl({required this._remoteDataSource, required this._storage});
 
@@ -25,7 +24,7 @@ class AuthRepositoryImpl implements AuthRepository {
       password: password,
     );
 
-    await _storage.write(key: _tokenKey, value: tokenModel.accessToken);
+    await _storage.write(key: authTokenKey, value: tokenModel.accessToken);
     return _mapModelToEntity(tokenModel.user);
   }
 
@@ -39,29 +38,24 @@ class AuthRepositoryImpl implements AuthRepository {
       password: password,
     );
 
-    await _storage.write(key: _tokenKey, value: tokenModel.accessToken);
+    await _storage.write(key: authTokenKey, value: tokenModel.accessToken);
     return _mapModelToEntity(tokenModel.user);
   }
 
   @override
   Future<UserEntity> getMe() async {
-    final token = await getSavedToken();
-    if (token == null) {
-      throw Exception('Nenhum token encontrado');
-    }
-
-    final userModel = await _remoteDataSource.getMe(token);
+    final userModel = await _remoteDataSource.getMe();
     return _mapModelToEntity(userModel);
   }
 
   @override
   Future<void> logout() async {
-    await _storage.delete(key: _tokenKey);
+    await _storage.delete(key: authTokenKey);
   }
 
   @override
   Future<String?> getSavedToken() async {
-    return await _storage.read(key: _tokenKey);
+    return await _storage.read(key: authTokenKey);
   }
 
   UserEntity _mapModelToEntity(UserModel model) {

@@ -30,10 +30,22 @@ class AuthNotifier extends Notifier<AuthState> {
         status: hasPin ? AuthStatus.pinLocked : AuthStatus.pinSetupRequired,
         user: user,
       );
+    } on DioException catch (e) {
+      // Só apaga o token se o servidor o recusou.
+      if (e.response?.statusCode == 401) {
+        await ref.read(authRepositoryProvider).logout();
+        state = state.copyWith(status: AuthStatus.unauthenticated);
+        return;
+      }
+      state = state.copyWith(
+        status: AuthStatus.error,
+        failure: ErrorMapper.fromDioException(e),
+      );
     } catch (_) {
-      final repository = ref.read(authRepositoryProvider);
-      await repository.logout();
-      state = state.copyWith(status: AuthStatus.unauthenticated);
+      state = state.copyWith(
+        status: AuthStatus.error,
+        failure: const UnknownFailure('Não foi possível verificar sua sessão.'),
+      );
     }
   }
 

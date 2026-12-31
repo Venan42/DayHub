@@ -1,7 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../../../../core/errors/failure.dart';
 import '../models/finance_transaction_model.dart';
 import '../models/finance_summary_model.dart';
 import '../models/finance_subscription_model.dart';
@@ -94,30 +92,16 @@ abstract interface class FinanceRemoteDataSource {
 }
 
 class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
-  FinanceRemoteDataSourceImpl(this._dio, this._storage);
-
-  static const _tokenKey = 'jwt_token';
+  FinanceRemoteDataSourceImpl(this._dio);
 
   final Dio _dio;
-  final FlutterSecureStorage _storage;
-
-  Future<Options> _authorizedOptions() async {
-    final token = await _storage.read(key: _tokenKey);
-    if (token == null || token.isEmpty) {
-      throw const UnauthorizedFailure(
-        'Sua sessão não está disponível. Entre novamente.',
-      );
-    }
-    return Options(headers: {'Authorization': 'Bearer $token'});
-  }
 
   @override
   Future<FinanceSummaryModel> getSummary() async {
-    final options = await _authorizedOptions();
     final responses = await Future.wait([
-      _dio.get('/finance/total-money', options: options),
-      _dio.get('/finance/monthly-subscriptions', options: options),
-      _dio.get('/finance/yearly-subscriptions', options: options),
+      _dio.get('/finance/total-money'),
+      _dio.get('/finance/monthly-subscriptions'),
+      _dio.get('/finance/yearly-subscriptions'),
     ]);
 
     return FinanceSummaryModel.fromJson({
@@ -131,7 +115,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   Future<List<FinanceTransactionModel>> getTransactions() async {
     final response = await _dio.get(
       '/finance/transactions',
-      options: await _authorizedOptions(),
     );
     return _parseList(response.data, FinanceTransactionModel.fromJson);
   }
@@ -140,7 +123,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   Future<List<WalletModel>> getWallets() async {
     final response = await _dio.get(
       '/finance/wallets',
-      options: await _authorizedOptions(),
     );
     return _parseList(response.data, WalletModel.fromJson);
   }
@@ -154,7 +136,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     final response = await _dio.post(
       '/finance/create-wallet',
-      options: await _authorizedOptions(),
       data: {
         'name': name,
         'balance': balance,
@@ -169,7 +150,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   Future<List<PiggyBankModel>> getPiggyBanks() async {
     final response = await _dio.get(
       '/finance/piggy-banks',
-      options: await _authorizedOptions(),
     );
     return _parseList(response.data, PiggyBankModel.fromJson);
   }
@@ -183,7 +163,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     final response = await _dio.post(
       '/finance/piggy-banks',
-      options: await _authorizedOptions(),
       data: {
         'name': name,
         'stored': stored,
@@ -202,7 +181,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     await _dio.post(
       '/finance/add-money-to-piggy-bank',
-      options: await _authorizedOptions(),
       data: {
         'piggy_bank_id': piggyBankId,
         'wallet_id': walletId,
@@ -215,7 +193,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   Future<List<FinanceSubscriptionModel>> getSubscriptions() async {
     final response = await _dio.get(
       '/finance/subscriptions',
-      options: await _authorizedOptions(),
     );
     return _parseList(response.data, FinanceSubscriptionModel.fromJson);
   }
@@ -228,7 +205,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     final response = await _dio.post(
       '/finance/subscriptions',
-      options: await _authorizedOptions(),
       data: {
         'brand_name': brandName,
         'billing_cycle': billingCycle,
@@ -244,7 +220,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   Future<List<CreditCardModel>> getCreditCards() async {
     final response = await _dio.get(
       '/finance/credit-cards',
-      options: await _authorizedOptions(),
     );
     return _parseList(response.data, CreditCardModel.fromJson);
   }
@@ -261,7 +236,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     final response = await _dio.post(
       '/finance/credit-cards',
-      options: await _authorizedOptions(),
       data: _creditCardPayload(
         name: name,
         bank: bank,
@@ -288,7 +262,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     final response = await _dio.put(
       '/finance/credit-cards/$id',
-      options: await _authorizedOptions(),
       data: _creditCardPayload(
         name: name,
         bank: bank,
@@ -312,7 +285,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     await _dio.post(
       '/finance/add-money',
-      options: await _authorizedOptions(),
       data: {
         'wallet_id': walletId,
         'amount': amount,
@@ -334,7 +306,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     await _dio.post(
       '/finance/sub-money',
-      options: await _authorizedOptions(),
       data: {
         'wallet_id': walletId,
         'amount': amount,
@@ -355,7 +326,6 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   }) async {
     await _dio.post(
       '/finance/separate-incomes',
-      options: await _authorizedOptions(),
       data: {
         'amount': amount,
         'money_from': moneyFrom,

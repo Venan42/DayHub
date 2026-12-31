@@ -20,9 +20,12 @@ import '../../features/modules/presentation/screens/modules_screen.dart';
 import '../navigation/app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
+  final authChanges = ValueNotifier(0);
+  ref.listen(authProvider, (_, _) => authChanges.value++);
+
+  final router = GoRouter(
     initialLocation: '/login',
-    refreshListenable: ValueNotifier(ref.watch(authProvider)),
+    refreshListenable: authChanges,
     redirect: (context, state) {
       final authState = ref.read(authProvider);
       final isLoggingIn =
@@ -123,4 +126,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.onDispose(() {
+    router.dispose();
+    authChanges.dispose();
+  });
+
+  return router;
 });
