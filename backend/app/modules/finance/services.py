@@ -8,7 +8,7 @@ from litestar.exceptions import NotFoundException
 from pymongo.errors import DuplicateKeyError
 
 from app.modules.finance.allocation import WALLET_NAMES, SpendingBucket
-from app.modules.finance.exceptions import ObjectNotFoundError, ConflictError
+from app.modules.finance.exceptions import ConflictError, ObjectNotFoundError
 from app.modules.finance.models import CreditCardInvoice, PiggyBank, Plan, PlanItem
 from app.modules.finance.repositories import (
     CreditCardInvoiceRepository,
@@ -16,10 +16,10 @@ from app.modules.finance.repositories import (
     IncomeRepository,
     OutcomeRepository,
     PiggyBankRepository,
+    PlanItemRepository,
+    PlanRepository,
     SubscriptionRepository,
     WalletRepository,
-    PlanRepository,
-    PlanItemRepository
 )
 
 PLAN_CATEGORY = "Plano"
