@@ -5,6 +5,7 @@ import 'package:frontend/core/errors/failure.dart';
 
 import 'auth_providers.dart';
 import 'auth_state.dart';
+import '../../domain/repositories/pin_repository.dart';
 
 class AuthNotifier extends Notifier<AuthState> {
   @override
@@ -23,7 +24,12 @@ class AuthNotifier extends Notifier<AuthState> {
         return;
       }
       final user = await repository.getMe();
-      state = state.copyWith(status: AuthStatus.authenticated, user: user);
+      final pinRepository = ref.read(pinRepositoryProvider);
+      final hasPin = await pinRepository.hasPin();
+      state = AuthState(
+        status: hasPin ? AuthStatus.pinLocked : AuthStatus.pinSetupRequired,
+        user: user,
+      );
     } catch (_) {
       final repository = ref.read(authRepositoryProvider);
       await repository.logout();
@@ -36,7 +42,11 @@ class AuthNotifier extends Notifier<AuthState> {
     try {
       final repository = ref.read(authRepositoryProvider);
       final user = await repository.login(email: email, password: password);
-      state = state.copyWith(status: AuthStatus.authenticated, user: user);
+      final hasPin = await ref.read(pinRepositoryProvider).hasPin();
+      state = AuthState(
+        status: hasPin ? AuthStatus.authenticated : AuthStatus.pinSetupRequired,
+        user: user,
+      );
     } on DioException catch (e) {
       state = state.copyWith(
         status: AuthStatus.error,
@@ -59,7 +69,11 @@ class AuthNotifier extends Notifier<AuthState> {
         email: email,
         password: password,
       );
-      state = state.copyWith(status: AuthStatus.authenticated, user: user);
+      final hasPin = await ref.read(pinRepositoryProvider).hasPin();
+      state = AuthState(
+        status: hasPin ? AuthStatus.authenticated : AuthStatus.pinSetupRequired,
+        user: user,
+      );
     } on DioException catch (e) {
       state = state.copyWith(
         status: AuthStatus.error,
@@ -71,6 +85,31 @@ class AuthNotifier extends Notifier<AuthState> {
         failure: const UnknownFailure('Erro inesperado na autenticação'),
       );
     }
+  }
+
+  Future<void> setupPin(String pin) async {
+    await ref.read(pinRepositoryProvider).savePin(pin);
+    final user = state.user;
+    state = AuthState(
+      status: user == null
+          ? AuthStatus.unauthenticated
+          : AuthStatus.authenticated,
+      user: user,
+    );
+  }
+
+  Future<PinVerificationResult> unlockWithPin(String pin) async {
+    final result = await ref.read(pinRepositoryProvider).verifyPin(pin);
+    if (result == PinVerificationResult.success) {
+      final user = state.user;
+      state = AuthState(
+        status: user == null
+            ? AuthStatus.unauthenticated
+            : AuthStatus.authenticated,
+        user: user,
+      );
+    }
+    return result;
   }
 
   Future<void> logout() async {

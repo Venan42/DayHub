@@ -38,8 +38,8 @@ void main() {
   });
 
   test('rejects invalid PINs', () async {
-    expect(() => repository.savePin('123'), throwsArgumentError);
-    expect(() => repository.savePin('12a456'), throwsArgumentError);
+    await expectLater(repository.savePin('123'), throwsArgumentError);
+    await expectLater(repository.savePin('12a456'), throwsArgumentError);
   });
 
   test(

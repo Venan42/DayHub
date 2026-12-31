@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/providers/auth_state.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/pin_screen.dart';
 import '../../features/auth/presentation/screens/profile_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/chat/presentation/screens/chat_screen.dart';
@@ -27,24 +28,48 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isLoggingIn =
           state.matchedLocation == '/login' ||
           state.matchedLocation == '/register';
+      final isPinRoute = state.matchedLocation.startsWith('/pin');
 
       if (authState.status == AuthStatus.loading ||
           authState.status == AuthStatus.initial) {
         return null;
       }
 
+      if (authState.status == AuthStatus.pinLocked) {
+        return state.matchedLocation == '/pin/unlock' ? null : '/pin/unlock';
+      }
+
+      if (authState.status == AuthStatus.pinSetupRequired) {
+        return state.matchedLocation == '/pin/setup' ? null : '/pin/setup';
+      }
+
       if (authState.status != AuthStatus.authenticated && !isLoggingIn) {
         return '/login';
       }
 
-      if (authState.status == AuthStatus.authenticated && isLoggingIn) {
+      if (authState.status == AuthStatus.authenticated &&
+          (isLoggingIn ||
+              state.matchedLocation == '/pin/unlock' ||
+              state.matchedLocation == '/pin/setup')) {
         return '/dashboard';
+      }
+
+      if (authState.status != AuthStatus.authenticated && isPinRoute) {
+        return '/login';
       }
 
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/pin/unlock',
+        builder: (context, state) => const PinScreen(isSetup: false),
+      ),
+      GoRoute(
+        path: '/pin/setup',
+        builder: (context, state) => const PinScreen(isSetup: true),
+      ),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),

@@ -1,7 +1,15 @@
 import '../../../../core/errors/failure.dart';
 import '../../domain/entities/user_entity.dart';
 
-enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
+enum AuthStatus {
+  initial,
+  loading,
+  authenticated,
+  unauthenticated,
+  pinSetupRequired,
+  pinLocked,
+  error,
+}
 
 class AuthState {
   final AuthStatus status;
