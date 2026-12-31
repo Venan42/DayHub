@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/theme_provider.dart';
 import '../providers/auth_providers.dart';
@@ -18,12 +20,26 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('PERFIL'),
         actions: [
           IconButton(
-            icon: Icon(themeMode == ThemeMode.dark ? Icons.dark_mode : Icons.light_mode),
+            icon: Icon(
+              themeMode == ThemeMode.dark ? Icons.dark_mode : Icons.light_mode,
+            ),
             onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authProvider.notifier).logout(),
+            onPressed: () async {
+              try {
+                await ref.read(authProvider.notifier).logout();
+              } on PlatformException {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Não foi possível encerrar a sessão.'),
+                    ),
+                  );
+                }
+              }
+            },
           ),
         ],
       ),
@@ -38,11 +54,23 @@ class ProfileScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(user.name, style: Theme.of(context).textTheme.titleLarge),
+                        Text(
+                          user.name,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                         const SizedBox(height: 4),
                         Text(user.email),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.pin_outlined),
+                    title: const Text('Alterar PIN'),
+                    subtitle: const Text('Atualize o PIN deste dispositivo.'),
+                    onTap: () => context.push('/pin/change'),
                   ),
                 ),
                 const SizedBox(height: 24),

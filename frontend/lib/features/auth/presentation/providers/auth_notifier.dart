@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/core/errors/error_mapper.dart';
 import 'package:frontend/core/errors/failure.dart';
 
+import '../../domain/repositories/pin_repository.dart';
 import 'auth_providers.dart';
 import 'auth_state.dart';
-import '../../domain/repositories/pin_repository.dart';
 
 class AuthNotifier extends Notifier<AuthState> {
   @override
@@ -112,9 +112,19 @@ class AuthNotifier extends Notifier<AuthState> {
     return result;
   }
 
+  Future<void> changePin(String pin) async {
+    await ref.read(pinRepositoryProvider).savePin(pin);
+  }
+
+  Future<void> resetPinWithPassword() async {
+    await ref.read(pinRepositoryProvider).clearPin();
+    await ref.read(authRepositoryProvider).logout();
+    state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
   Future<void> logout() async {
-    final repository = ref.read(authRepositoryProvider);
-    await repository.logout();
-    state = state.copyWith(status: AuthStatus.unauthenticated, user: null);
+    await ref.read(pinRepositoryProvider).clearPin();
+    await ref.read(authRepositoryProvider).logout();
+    state = const AuthState(status: AuthStatus.unauthenticated);
   }
 }

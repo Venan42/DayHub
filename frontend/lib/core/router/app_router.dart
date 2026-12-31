@@ -28,7 +28,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isLoggingIn =
           state.matchedLocation == '/login' ||
           state.matchedLocation == '/register';
-      final isPinRoute = state.matchedLocation.startsWith('/pin');
 
       if (authState.status == AuthStatus.loading ||
           authState.status == AuthStatus.initial) {
@@ -54,10 +53,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/dashboard';
       }
 
-      if (authState.status != AuthStatus.authenticated && isPinRoute) {
-        return '/login';
-      }
-
       return null;
     },
     routes: [
@@ -69,6 +64,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/pin/setup',
         builder: (context, state) => const PinScreen(isSetup: true),
+      ),
+      GoRoute(
+        path: '/pin/change',
+        builder: (context, state) =>
+            const PinScreen(isSetup: false, isChange: true),
       ),
       GoRoute(
         path: '/register',

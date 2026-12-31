@@ -69,6 +69,12 @@ Erros sem campo associado (401, 409, falha de rede, erro 5xx) caem em `failure.m
 
 O token é salvo em `flutter_secure_storage` logo após login/registro bem-sucedido (`AuthRepositoryImpl`). No boot do app, `AuthNotifier.checkAuthStatus()` tenta ler o token salvo e validar via `/auth/me` — se falhar (token expirado, por exemplo), o usuário é deslogado automaticamente.
 
+### PIN local
+
+Depois do primeiro login ou registro, o app solicita a criação de um PIN numérico de 6 dígitos. O PIN fica no armazenamento seguro do dispositivo e não é enviado à API. Em uma nova abertura, um JWT ainda válido leva o app à tela de desbloqueio; sem PIN salvo, o app solicita configurá-lo. A API e o fluxo de autenticação por e-mail e senha não mudam.
+
+Após cinco tentativas incorretas, a validação do PIN fica bloqueada por 30 segundos. A ação “Esqueci meu PIN” remove o PIN e o token local, exigindo novo login com senha e configuração de outro PIN. A troca normal do PIN está disponível no perfil. O logout também remove ambos do dispositivo.
+
 ### Proteção de rota
 
 `GoRouter` observa `authProvider` via `refreshListenable`. A lógica de redirecionamento está em `app_router.dart`: usuário não autenticado é sempre levado para `/login`, exceto durante os estados `loading`/`initial` (evita redirecionar antes da checagem inicial terminar).

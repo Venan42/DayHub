@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,9 +13,10 @@ import '../providers/auth_providers.dart';
 import '../providers/auth_state.dart';
 
 class PinScreen extends ConsumerStatefulWidget {
-  const PinScreen({super.key, required this.isSetup});
+  const PinScreen({super.key, required this.isSetup, this.isChange = false});
 
   final bool isSetup;
+  final bool isChange;
 
   @override
   ConsumerState<PinScreen> createState() => _PinScreenState();
@@ -41,6 +43,12 @@ class _PinScreenState extends ConsumerState<PinScreen> {
       final notifier = ref.read(authProvider.notifier);
       if (widget.isSetup) {
         await notifier.setupPin(_pinController.text);
+      } else if (widget.isChange) {
+        await notifier.changePin(_pinController.text);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('PIN atualizado.')));
+        context.pop();
       } else {
         final result = await notifier.unlockWithPin(_pinController.text);
         if (!mounted) return;
@@ -111,7 +119,11 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            widget.isSetup ? 'CRIAR PIN' : 'DESBLOQUEAR',
+                            widget.isSetup
+                                ? 'CRIAR PIN'
+                                : widget.isChange
+                                ? 'ALTERAR PIN'
+                                : 'DESBLOQUEAR',
                             style: GoogleFonts.orbitron(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
@@ -125,6 +137,8 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                       Text(
                         widget.isSetup
                             ? 'Crie um PIN de 6 dígitos para acessar o app neste dispositivo.'
+                            : widget.isChange
+                            ? 'Defina um novo PIN de 6 dígitos para este dispositivo.'
                             : 'Digite seu PIN para continuar.',
                         style: GoogleFonts.jetBrainsMono(fontSize: 13),
                       ),
@@ -142,11 +156,12 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                           labelText: 'PIN DE 6 DÍGITOS',
                           counterText: '',
                         ),
-                        validator: (value) => value == null || value.length != 6
+                        validator: (value) =>
+                            value == null || value.length != PinCode.length
                             ? 'O PIN deve ter 6 dígitos'
                             : null,
                       ),
-                      if (widget.isSetup) ...[
+                      if (widget.isSetup || widget.isChange) ...[
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: _confirmationController,
@@ -174,11 +189,37 @@ class _PinScreenState extends ConsumerState<PinScreen> {
                             : ElevatedButton(
                                 onPressed: _submit,
                                 child: Text(
-                                  widget.isSetup ? 'SALVAR PIN' : 'DESBLOQUEAR',
+                                  widget.isSetup || widget.isChange
+                                      ? 'SALVAR PIN'
+                                      : 'DESBLOQUEAR',
                                   style: GoogleFonts.orbitron(letterSpacing: 2),
                                 ),
                               ),
                       ),
+                      if (!widget.isSetup && !widget.isChange)
+                        TextButton(
+                          onPressed: () async {
+                            try {
+                              await ref
+                                  .read(authProvider.notifier)
+                                  .resetPinWithPassword();
+                            } on PlatformException {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Não foi possível redefinir o PIN seguro.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          child: Text(
+                            'Esqueci meu PIN — entrar com senha',
+                            style: GoogleFonts.jetBrainsMono(fontSize: 13),
+                          ),
+                        ),
                     ],
                   ),
                 ),
