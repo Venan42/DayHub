@@ -86,8 +86,12 @@ async def _plan_response(plan: Plan) -> PlanResponse:
     items = await PlanItemRepository.search_item(plan.user_id, _object_id(str(plan.id)))
     total = sum((item.amount for item in items), Decimal(0))
     paid = sum((item.amount for item in items if item.paid), Decimal(0))
-    split = split_amount(plan.expected_amount)
-    essential, personal = _cents(split.essential), _cents(split.personal)
+    split = split_amount(
+        plan.expected_amount, plan.essential_percent, plan.personal_percent
+    )
+    essential = _cents(split.essential)
+    # evita reserva negativa por arredondamento
+    personal = min(_cents(split.personal), _cents(plan.expected_amount) - essential)
     reserve = _cents(plan.expected_amount) - essential - personal
     return PlanResponse(
         id=str(plan.id),
@@ -101,6 +105,8 @@ async def _plan_response(plan: Plan) -> PlanResponse:
         personal=_bucket_summary(items, "personal", personal),
         reserve_amount=str(reserve),
         items=[_item_response(item) for item in items],
+        essential_percent=plan.essential_percent,
+        personal_percent=plan.personal_percent
     )
 
 
@@ -789,7 +795,8 @@ class FinanceController(Controller):
         self, data: CreatePlan, current_user: SkipValidation[NamedDependency[User]]
     ) -> PlanResponse:
         plan = await FinanceServices.create_plan(
-            _user_id(current_user), data.year, data.month, data.expected_amount
+            _user_id(current_user), data.year, data.month, data.expected_amount,
+            data.essential_percent, data.personal_percent,
         )
         return await _plan_response(plan)
 
@@ -822,7 +829,8 @@ class FinanceController(Controller):
         current_user: SkipValidation[NamedDependency[User]],
     ) -> PlanResponse:
         plan = await PlanRepository.update_plan(
-            _object_id(plan_id), _user_id(current_user), data.expected_amount
+            _object_id(plan_id), _user_id(current_user), data.expected_amount,
+            data.essential_percent, data.personal_percent,
         )
         return await _plan_response(plan)
 

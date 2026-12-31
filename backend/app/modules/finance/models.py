@@ -112,7 +112,8 @@ class Plan(BaseFinanceDocument):
     year: int = Field(ge=2000, le=2100)
     month: int = Field(ge=1, le=12)
     expected_amount: DecimalAnnotation = Field(ge=0)
-
+    essential_percent: int = Field(default=50, ge=0, le=100)
+    personal_percent: int = Field(default=30, ge=0, le=100)
     class Settings:
         name = "plans"
         indexes: ClassVar[list[IndexModel]] = [

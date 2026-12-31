@@ -17,8 +17,9 @@ class Allocation(NamedTuple):
     reserve: Decimal
 
 
-def split_amount(amount: Decimal) -> Allocation:
-    essential = amount * Decimal("0.5")
-    personal = amount * Decimal("0.3")
-
+def split_amount(
+    amount: Decimal, essential_percent: int = 50, personal_percent: int = 30
+) -> Allocation:
+    essential = amount * essential_percent / Decimal(100)
+    personal = amount * personal_percent / Decimal(100)
     return Allocation(essential, personal, amount - essential - personal)

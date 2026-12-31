@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.modules.finance.allocation import SpendingBucket
 
@@ -197,10 +197,31 @@ class CreatePlan(BaseModel):
     year: int = Field(ge=2000, le=2100)
     month: int = Field(ge=1, le=12)
     expected_amount: Decimal = Field(ge=0, decimal_places=2)
+    essential_percent: int = Field(default=50, ge=0, le=100)
+    personal_percent: int = Field(default=30, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def check_total(self):
+        if self.essential_percent + self.personal_percent > 100:
+            raise ValueError("Percentages cannot exceed 100")
+        return self
 
 
 class UpdatePlan(BaseModel):
     expected_amount: Decimal = Field(ge=0, decimal_places=2)
+    essential_percent: int | None = Field(default=None, ge=0, le=100)
+    personal_percent: int | None = Field(default=None, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def check_total(self):
+        e, p = self.essential_percent, self.personal_percent
+        if e is None and p is None:
+            return self
+        if e is None or p is None:
+            raise ValueError("Send both percentages")
+        if e + p > 100:
+            raise ValueError("Percentages cannot exceed 100")
+        return self
 
 
 class PlanItemData(BaseModel):
@@ -244,3 +265,5 @@ class PlanResponse(BaseModel):
     personal: BucketSummary
     reserve_amount: str
     items: list[PlanItemResponse]
+    essential_percent: int
+    personal_percent: int 

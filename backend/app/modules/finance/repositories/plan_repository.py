@@ -10,10 +10,10 @@ from app.modules.finance.models import Plan
 class PlanRepository:
     @staticmethod
     async def create_plan(
-        user_id: PydanticObjectId, year: int, month: int, expected_amount: Decimal
+        user_id: PydanticObjectId, year: int, month: int, expected_amount: Decimal, essencial_percent: int, personal_percent: int 
     ) -> Plan:
         plan = Plan(
-            user_id=user_id, year=year, month=month, expected_amount=expected_amount
+            user_id=user_id, year=year, month=month, expected_amount=expected_amount, essential_percent=essencial_percent, personal_percent=personal_percent
         )
         await plan.insert()
         return plan
@@ -41,11 +41,16 @@ class PlanRepository:
         plan_id: PydanticObjectId,
         user_id: PydanticObjectId,
         expected_amount: Decimal,
+        essential_percent: int | None,
+        personal_percent: int | None
     ) -> Plan:
         plan = await PlanRepository.get_plan(plan_id, user_id)
-        await plan.set(
-            {"expected_amount": expected_amount, "updated_at": datetime.now(UTC)}
-        )
+        changes = {"expected_amount": expected_amount, "updated_at": datetime.now(UTC)}
+        if essential_percent is not None:
+            changes["essential_percent"] = essential_percent
+            changes["personal_percent"] = personal_percent
+        await plan.set(changes)
+        
         return plan
 
     @staticmethod

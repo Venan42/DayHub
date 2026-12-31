@@ -459,11 +459,11 @@ class FinanceServices:
 
     @staticmethod
     async def create_plan(
-        user_id: PydanticObjectId, year: int, month: int, expected_amount: Decimal
+        user_id: PydanticObjectId, year: int, month: int, expected_amount: Decimal, essencial_percent: int, personal_percent:int
     ) -> Plan:
         try:
             return await PlanRepository.create_plan(
-                user_id, year, month, expected_amount
+                user_id, year, month, expected_amount, essencial_percent, personal_percent
             )
         except DuplicateKeyError as exc:
             raise ConflictError("A plan for this month already exists") from exc
