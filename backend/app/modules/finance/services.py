@@ -5,9 +5,11 @@ from typing import Literal
 
 from beanie import PydanticObjectId
 from litestar.exceptions import NotFoundException
+from pymongo.errors import DuplicateKeyError
 
-from app.modules.finance.exceptions import ObjectNotFoundError
-from app.modules.finance.models import CreditCardInvoice, PiggyBank
+from app.modules.finance.allocation import WALLET_NAMES, SpendingBucket
+from app.modules.finance.exceptions import ObjectNotFoundError, ConflictError
+from app.modules.finance.models import CreditCardInvoice, PiggyBank, Plan, PlanItem
 from app.modules.finance.repositories import (
     CreditCardInvoiceRepository,
     CreditCardRepository,
@@ -16,8 +18,11 @@ from app.modules.finance.repositories import (
     PiggyBankRepository,
     SubscriptionRepository,
     WalletRepository,
+    PlanRepository,
+    PlanItemRepository
 )
 
+PLAN_CATEGORY = "Plano"
 
 class FinanceServices:
     @staticmethod
@@ -451,3 +456,146 @@ class FinanceServices:
                 paid_at=None,
                 amount=invoice.amount + amount_per_installment,
             )
+
+    @staticmethod
+    async def create_plan(
+        user_id: PydanticObjectId, year: int, month: int, expected_amount: Decimal
+    ) -> Plan:
+        try:
+            return await PlanRepository.create_plan(
+                user_id, year, month, expected_amount
+            )
+        except DuplicateKeyError as exc:
+            raise ConflictError("A plan for this month already exists") from exc
+
+    @staticmethod
+    async def remove_plan(plan_id: PydanticObjectId, user_id: PydanticObjectId) -> None:
+        await PlanRepository.get_plan(plan_id, user_id)
+        items = await PlanItemRepository.search_item(user_id, plan_id)
+        if any(item.paid for item in items):
+            raise ConflictError("Unpay all items before removing the plan")
+        for item in items:
+            await item.delete()
+        await PlanRepository.remove_plan(plan_id, user_id)
+
+    @staticmethod
+    async def add_item(
+        user_id: PydanticObjectId,
+        plan_id: PydanticObjectId,
+        description: str,
+        amount: Decimal,
+        bucket: SpendingBucket,
+    ) -> PlanItem:
+        await PlanRepository.get_plan(plan_id, user_id)
+        return await PlanItemRepository.create_item(
+            user_id, plan_id, description, amount, bucket
+        )
+
+    @staticmethod
+    async def update_item(
+        item_id: PydanticObjectId,
+        user_id: PydanticObjectId,
+        description: str,
+        amount: Decimal,
+        bucket: SpendingBucket,
+    ) -> PlanItem:
+        item = await PlanItemRepository.get_item(item_id, user_id)
+        if item.paid:
+            raise ConflictError("Unpay the item before editing it")
+        return await PlanItemRepository.update_item(
+            item_id, user_id, description, amount, bucket
+        )
+
+    @staticmethod
+    async def remove_item(
+        item_id: PydanticObjectId, user_id: PydanticObjectId
+    ) -> None:
+        item = await PlanItemRepository.get_item(item_id, user_id)
+        if item.paid:
+            raise ConflictError("Unpay the item before removing it")
+        await PlanItemRepository.remove_item(item_id, user_id)
+
+    @staticmethod
+    async def pay_item(
+        item_id: PydanticObjectId,
+        user_id: PydanticObjectId,
+        wallet_id: PydanticObjectId | None = None,
+    ) -> PlanItem:
+        item = await PlanItemRepository.get_item(item_id, user_id)
+        plan = await PlanRepository.get_plan(item.plan_id, user_id)
+        if wallet_id is None:
+            # Usa a carteira do grupo, se existir. O plano nunca a cria.
+            name = WALLET_NAMES[item.bucket]
+            wallets = await WalletRepository.search_wallet(user_id=user_id, name=name)
+            if not wallets:
+                raise ConflictError(f"Wallet '{name}' not found; choose a wallet")
+            wallet_id = PydanticObjectId(wallets[0].id)
+        else:
+            await WalletRepository.get_wallet(wallet_id, user_id)
+
+        # O id do outcome é reservado antes, para já ficar gravado no item.
+        outcome_id = PydanticObjectId()
+        paid_at = datetime.now(UTC)
+        previous = await PlanItemRepository.set_payment(
+            item_id,
+            user_id,
+            expected_paid=False,
+            paid=True,
+            paid_at=paid_at,
+            wallet_id=wallet_id,
+            outcome_id=outcome_id,
+        )
+        if previous is None:
+            raise ConflictError("Plan item has already been paid")
+
+        debited = False
+        try:
+            debited = await WalletRepository.change_balance(
+                wallet_id, user_id, -previous.amount
+            )
+            if not debited:
+                raise ConflictError("The selected wallet does not have enough money")
+            await OutcomeRepository.create_outcome(
+                user_id=user_id,
+                outcome_id=outcome_id,
+                amount=previous.amount,
+                money_to=previous.description,
+                date=paid_at,
+                category=PLAN_CATEGORY,
+                description=f"Plan {plan.month:02d}/{plan.year}: {previous.description}",
+            )
+        except Exception:
+            if debited:
+                await WalletRepository.change_balance(
+                    wallet_id, user_id, previous.amount
+                )
+            await PlanItemRepository.set_payment(
+                item_id, user_id, expected_paid=True, paid=False
+            )
+            raise
+
+        return await PlanItemRepository.get_item(item_id, user_id)
+
+    @staticmethod
+    async def unpay_item(
+        item_id: PydanticObjectId, user_id: PydanticObjectId
+    ) -> PlanItem:
+        await PlanItemRepository.get_item(item_id, user_id)
+        previous = await PlanItemRepository.set_payment(
+            item_id, user_id, expected_paid=True, paid=False
+        )
+        if previous is None:
+            raise ConflictError("Plan item is not paid")
+
+        if previous.outcome_id is not None:
+            try:
+                await OutcomeRepository.remove_outcome(previous.outcome_id, user_id)
+            except ObjectNotFoundError:
+                pass  # Já removido manualmente; o saldo ainda precisa voltar.
+        if previous.wallet_id is not None:
+            # Se a carteira foi excluída, não há para onde devolver o valor.
+            await WalletRepository.change_balance(
+                previous.wallet_id, user_id, previous.amount
+            )
+
+        return await PlanItemRepository.get_item(item_id, user_id)

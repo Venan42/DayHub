@@ -1,9 +1,10 @@
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from typing import ClassVar, Literal
 
 from beanie import PydanticObjectId
-from litestar import Controller, delete, get, post, put
+from bson.errors import InvalidId
+from litestar import Controller, Request, Response, delete, get, post, put
 from litestar.di import NamedDependency, Provide
 from litestar.exceptions import HTTPException
 from litestar.params import FromPath, FromQuery, SkipValidation
@@ -11,10 +12,14 @@ from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CON
 
 from app.modules.auth.dependencies import provide_current_user
 from app.modules.auth.models import User
+from app.modules.finance.allocation import SpendingBucket, split_amount
+from app.modules.finance.exceptions import ConflictError, ObjectNotFoundError
 from app.modules.finance.models import (
     CreditCard,
     CreditCardInvoice,
     PiggyBank,
+    Plan,
+    PlanItem,
     Subscription,
     Wallet,
 )
@@ -23,10 +28,90 @@ from app.modules.finance.schemas import *
 from app.modules.finance.services import FinanceServices
 
 
+def _error_handler(status_code: int):
+    def handler(_: Request, exc: Exception) -> Response:
+        return Response(
+            {"status_code": status_code, "detail": str(exc)}, status_code=status_code
+        )
+
+    return handler
+
+
+def _object_id(value: str) -> PydanticObjectId:
+    try:
+        return PydanticObjectId(value)
+    except InvalidId as exc:
+        raise ObjectNotFoundError("Object not found") from exc
+
+
+def _user_id(user: User) -> PydanticObjectId:
+    if user.id is None:
+        raise ValueError("Current user must have an ID")
+    return PydanticObjectId(user.id)
+
+
+def _item_response(item: PlanItem) -> PlanItemResponse:
+    return PlanItemResponse(
+        id=str(item.id),
+        plan_id=str(item.plan_id),
+        description=item.description,
+        bucket=item.bucket,
+        amount=str(item.amount),
+        paid=item.paid,
+        paid_at=item.paid_at,
+        wallet_id=str(item.wallet_id) if item.wallet_id else None,
+        outcome_id=str(item.outcome_id) if item.outcome_id else None,
+    )
+
+
+def _cents(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+
+
+def _bucket_summary(
+    items: list[PlanItem], bucket: SpendingBucket, limit: Decimal
+) -> BucketSummary:
+    selected = [item for item in items if item.bucket == bucket]
+    planned = sum((item.amount for item in selected), Decimal(0))
+    paid = sum((item.amount for item in selected if item.paid), Decimal(0))
+    return BucketSummary(
+        limit=str(limit),
+        planned=str(planned),
+        paid=str(paid),
+        available=str(limit - planned),
+    )
+
+
+async def _plan_response(plan: Plan) -> PlanResponse:
+    items = await PlanItemRepository.search_item(plan.user_id, _object_id(str(plan.id)))
+    total = sum((item.amount for item in items), Decimal(0))
+    paid = sum((item.amount for item in items if item.paid), Decimal(0))
+    split = split_amount(plan.expected_amount)
+    essential, personal = _cents(split.essential), _cents(split.personal)
+    reserve = _cents(plan.expected_amount) - essential - personal
+    return PlanResponse(
+        id=str(plan.id),
+        year=plan.year,
+        month=plan.month,
+        expected_amount=str(plan.expected_amount),
+        items_total=str(total),
+        paid_total=str(paid),
+        available=str(plan.expected_amount - reserve - total),
+        essential=_bucket_summary(items, "essential", essential),
+        personal=_bucket_summary(items, "personal", personal),
+        reserve_amount=str(reserve),
+        items=[_item_response(item) for item in items],
+    )
+
+
 class FinanceController(Controller):
     path = "/finance"
     dependencies: ClassVar[dict[str, Provide]] = {
         "current_user": Provide(provide_current_user)
+    }
+    exception_handlers: ClassVar = {
+        ObjectNotFoundError: _error_handler(404),
+        ConflictError: _error_handler(409),
     }
 
     # Conversores das entidades dos repositórios para os schemas da API.
@@ -697,3 +782,119 @@ class FinanceController(Controller):
             category=data.category,
             bank=data.bank,
         )
+
+    # Planejamento
+    @post("/plans")
+    async def create_plan(
+        self, data: CreatePlan, current_user: SkipValidation[NamedDependency[User]]
+    ) -> PlanResponse:
+        plan = await FinanceServices.create_plan(
+            _user_id(current_user), data.year, data.month, data.expected_amount
+        )
+        return await _plan_response(plan)
+
+    @get("/plans")
+    async def search_plans(
+        self,
+        current_user: SkipValidation[NamedDependency[User]],
+        year: FromQuery[int | None] = None,
+        month: FromQuery[int | None] = None,
+    ) -> list[PlanResponse]:
+        plans = await PlanRepository.search_plan(_user_id(current_user), year, month)
+        return [await _plan_response(plan) for plan in plans]
+
+    @get("/plans/{plan_id:str}")
+    async def get_plan(
+        self,
+        plan_id: FromPath[str],
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> PlanResponse:
+        plan = await PlanRepository.get_plan(
+            _object_id(plan_id), _user_id(current_user)
+        )
+        return await _plan_response(plan)
+
+    @put("/plans/{plan_id:str}")
+    async def update_plan(
+        self,
+        plan_id: FromPath[str],
+        data: UpdatePlan,
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> PlanResponse:
+        plan = await PlanRepository.update_plan(
+            _object_id(plan_id), _user_id(current_user), data.expected_amount
+        )
+        return await _plan_response(plan)
+
+    @delete("/plans/{plan_id:str}")
+    async def remove_plan(
+        self,
+        plan_id: FromPath[str],
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> None:
+        await FinanceServices.remove_plan(_object_id(plan_id), _user_id(current_user))
+
+    @post("/plans/{plan_id:str}/items")
+    async def add_item(
+        self,
+        plan_id: FromPath[str],
+        data: PlanItemData,
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> PlanItemResponse:
+        item = await FinanceServices.add_item(
+            _user_id(current_user),
+            _object_id(plan_id),
+            data.description,
+            data.amount,
+            data.bucket,
+        )
+        return _item_response(item)
+
+    @put("/plan-items/{item_id:str}")
+    async def update_item(
+        self,
+        item_id: FromPath[str],
+        data: PlanItemData,
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> PlanItemResponse:
+        item = await FinanceServices.update_item(
+            _object_id(item_id),
+            _user_id(current_user),
+            data.description,
+            data.amount,
+            data.bucket,
+        )
+        return _item_response(item)
+
+    @delete("/plan-items/{item_id:str}")
+    async def remove_item(
+        self,
+        item_id: FromPath[str],
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> None:
+        await FinanceServices.remove_item(_object_id(item_id), _user_id(current_user))
+
+    @post("/plan-items/{item_id:str}/pay", status_code=200)
+    async def pay_item(
+        self,
+        item_id: FromPath[str],
+        data: PayPlanItem,
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> PlanItemResponse:
+        item = await FinanceServices.pay_item(
+            _object_id(item_id),
+            _user_id(current_user),
+            _object_id(data.wallet_id) if data.wallet_id else None,
+        )
+        return _item_response(item)
+
+    @post("/plan-items/{item_id:str}/unpay", status_code=200)
+    async def unpay_item(
+        self,
+        item_id: FromPath[str],
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> PlanItemResponse:
+        item = await FinanceServices.unpay_item(
+            _object_id(item_id), _user_id(current_user)
+        )
+        return _item_response(item)
