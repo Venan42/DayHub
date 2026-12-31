@@ -16,6 +16,8 @@ from app.modules.finance.models import (
     Income,
     Outcome,
     PiggyBank,
+    Plan,
+    PlanItem,
     Subscription,
     Wallet,
 )
@@ -43,6 +45,8 @@ async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
             PiggyBank,
             Income,
             Outcome,
+            Plan,
+            PlanItem,
         ],
     )
 
