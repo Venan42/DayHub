@@ -9,6 +9,7 @@ from litestar.di import NamedDependency, Provide
 from litestar.exceptions import HTTPException
 from litestar.params import FromPath, FromQuery, SkipValidation
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CONTENT
+from pymongo.errors import DuplicateKeyError
 
 from app.modules.auth.dependencies import provide_current_user
 from app.modules.auth.models import User
@@ -58,9 +59,11 @@ def _item_response(item: PlanItem) -> PlanItemResponse:
         bucket=item.bucket,
         amount=str(item.amount),
         paid=item.paid,
+        paid_without_wallet=item.paid_without_wallet,
         paid_at=item.paid_at,
         wallet_id=str(item.wallet_id) if item.wallet_id else None,
         outcome_id=str(item.outcome_id) if item.outcome_id else None,
+        subscription_id=(str(item.subscription_id) if item.subscription_id else None),
     )
 
 
@@ -83,7 +86,31 @@ def _bucket_summary(
 
 
 async def _plan_response(plan: Plan) -> PlanResponse:
-    items = await PlanItemRepository.search_item(plan.user_id, _object_id(str(plan.id)))
+    plan_id = _object_id(str(plan.id))
+    items = await PlanItemRepository.search_item(plan.user_id, plan_id)
+    subscriptions = await SubscriptionRepository.search_subscription(
+        user_id=plan.user_id, billing_cycle="monthly", is_active=True
+    )
+    existing_subscription_ids = {
+        item.subscription_id for item in items if item.subscription_id is not None
+    }
+    for subscription in subscriptions:
+        if subscription.id is None or subscription.id in existing_subscription_ids:
+            continue
+        try:
+            item = await PlanItemRepository.create_item(
+                user_id=plan.user_id,
+                plan_id=plan_id,
+                description=subscription.brand_name,
+                amount=subscription.amount,
+                bucket="personal",
+                subscription_id=subscription.id,
+            )
+        except DuplicateKeyError:
+            continue
+        items.append(item)
+        existing_subscription_ids.add(subscription.id)
+
     total = sum((item.amount for item in items), Decimal(0))
     paid = sum((item.amount for item in items if item.paid), Decimal(0))
     split = split_amount(
@@ -106,7 +133,7 @@ async def _plan_response(plan: Plan) -> PlanResponse:
         reserve_amount=str(reserve),
         items=[_item_response(item) for item in items],
         essential_percent=plan.essential_percent,
-        personal_percent=plan.personal_percent
+        personal_percent=plan.personal_percent,
     )
 
 
@@ -893,6 +920,7 @@ class FinanceController(Controller):
             _object_id(item_id),
             _user_id(current_user),
             _object_id(data.wallet_id) if data.wallet_id else None,
+            already_paid=data.already_paid,
         )
         return _item_response(item)
 

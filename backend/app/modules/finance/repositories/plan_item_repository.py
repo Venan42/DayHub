@@ -17,10 +17,12 @@ class PlanItemRepository:
         description: str,
         amount: Decimal,
         bucket: SpendingBucket,
+        subscription_id: PydanticObjectId | None = None,
     ) -> PlanItem:
         item = PlanItem(
             user_id=user_id,
             plan_id=plan_id,
+            subscription_id=subscription_id,
             description=description,
             amount=amount,
             bucket=bucket,
@@ -83,6 +85,7 @@ class PlanItemRepository:
         paid_at: datetime | None = None,
         wallet_id: PydanticObjectId | None = None,
         outcome_id: PydanticObjectId | None = None,
+        paid_without_wallet: bool = False,
     ) -> PlanItem | None:
         """Troca o estado de pagamento de forma atômica.
 
@@ -94,6 +97,7 @@ class PlanItemRepository:
             {
                 "$set": {
                     "paid": paid,
+                    "paid_without_wallet": paid_without_wallet,
                     "paid_at": paid_at,
                     "wallet_id": wallet_id,
                     "outcome_id": outcome_id,

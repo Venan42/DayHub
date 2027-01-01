@@ -520,10 +520,14 @@ class FinanceServices:
         item_id: PydanticObjectId,
         user_id: PydanticObjectId,
         wallet_id: PydanticObjectId | None = None,
+        *,
+        already_paid: bool = False,
     ) -> PlanItem:
         item = await PlanItemRepository.get_item(item_id, user_id)
         plan = await PlanRepository.get_plan(item.plan_id, user_id)
-        if wallet_id is None:
+        if already_paid:
+            wallet_id = None
+        elif wallet_id is None:
             # Usa a carteira do grupo, se existir. O plano nunca a cria.
             name = WALLET_NAMES[item.bucket]
             wallets = await WalletRepository.search_wallet(user_id=user_id, name=name)
@@ -533,7 +537,7 @@ class FinanceServices:
         else:
             await WalletRepository.get_wallet(wallet_id, user_id)
 
-        # O id do outcome é reservado antes, para já ficar gravado no item.
+        # Para pagamento com carteira, o ID do outcome fica gravado no item.
         outcome_id = PydanticObjectId()
         paid_at = datetime.now(UTC)
         previous = await PlanItemRepository.set_payment(
@@ -543,10 +547,14 @@ class FinanceServices:
             paid=True,
             paid_at=paid_at,
             wallet_id=wallet_id,
-            outcome_id=outcome_id,
+            outcome_id=None if already_paid else outcome_id,
+            paid_without_wallet=already_paid,
         )
         if previous is None:
             raise ConflictError("Plan item has already been paid")
+
+        if wallet_id is None:
+            return await PlanItemRepository.get_item(item_id, user_id)
 
         debited = False
         try:

@@ -126,13 +126,22 @@ class Plan(BaseFinanceDocument):
 
 class PlanItem(BaseFinanceDocument):
     plan_id: Annotated[PydanticObjectId, Indexed()]
+    subscription_id: PydanticObjectId | None = None
     description: str = Field(min_length=1, max_length=100)
     bucket: SpendingBucket
     amount: DecimalAnnotation = Field(gt=0)
     paid: bool = False
+    paid_without_wallet: bool = False
     paid_at: datetime | None = None
     wallet_id: PydanticObjectId | None = None
     outcome_id: PydanticObjectId | None = None
 
     class Settings:
         name = "plan_items"
+        indexes: ClassVar[list[IndexModel]] = [
+            IndexModel(
+                [("plan_id", ASCENDING), ("subscription_id", ASCENDING)],
+                unique=True,
+                partialFilterExpression={"subscription_id": {"$type": "objectId"}},
+            )
+        ]

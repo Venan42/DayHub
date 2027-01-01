@@ -15,7 +15,14 @@ from app.modules.auth.controllers import AuthController
 from app.modules.auth.models import User
 from app.modules.finance.allocation import split_amount
 from app.modules.finance.controllers import FinanceController
-from app.modules.finance.models import Income, Outcome, Plan, PlanItem, Wallet
+from app.modules.finance.models import (
+    Income,
+    Outcome,
+    Plan,
+    PlanItem,
+    Subscription,
+    Wallet,
+)
 from app.modules.finance.repositories import OutcomeRepository
 
 TEST_MONGO_URL = os.environ.get("TEST_MONGO_URL", "mongodb://localhost:27018")
@@ -27,7 +34,7 @@ async def lifespan(_: Litestar):
     name = f"dayhub_plan_test_{uuid4().hex}"
     await init_beanie(
         database=client[name],
-        document_models=[User, Wallet, Income, Outcome, Plan, PlanItem],
+        document_models=[User, Wallet, Income, Outcome, Plan, PlanItem, Subscription],
     )
     yield
     await client.drop_database(name)
@@ -222,6 +229,68 @@ def test_plan_follows_income_split(client):
     paid = client.post(url, json={}, headers=auth)
     assert paid.json()["wallet_id"] == wallet["id"]
     assert balance(client, auth) == "19.50"
+
+
+def test_monthly_subscriptions_are_individual_plan_items(client):
+    auth = login(client)
+    for brand, amount in (("Netflix", "19.99"), ("YouTube", "24.99")):
+        response = client.post(
+            "/finance/subscriptions",
+            json={
+                "brand_name": brand,
+                "billing_cycle": "monthly",
+                "amount": amount,
+                "date_assigned": "2027-01-01T00:00:00Z",
+            },
+            headers=auth,
+        )
+        assert response.status_code == 201, response.text
+
+    plan = client.post(
+        "/finance/plans",
+        json={"year": 2027, "month": 1, "expected_amount": "1000.00"},
+        headers=auth,
+    ).json()
+    subscriptions = [
+        item for item in plan["items"] if item["subscription_id"] is not None
+    ]
+    assert {(item["description"], item["amount"]) for item in subscriptions} == {
+        ("Netflix", "19.99"),
+        ("YouTube", "24.99"),
+    }
+    assert {item["bucket"] for item in subscriptions} == {"personal"}
+
+    reloaded = client.get(f"/finance/plans/{plan['id']}", headers=auth).json()
+    reloaded_subscriptions = [
+        item for item in reloaded["items"] if item["subscription_id"] is not None
+    ]
+    assert len(reloaded_subscriptions) == 2
+    assert {item["bucket"] for item in reloaded_subscriptions} == {"personal"}
+
+
+def test_marking_item_already_paid_does_not_debit_a_wallet(client):
+    auth = login(client)
+    plan_id, item_id = make_item(client, auth)
+
+    paid = client.post(
+        f"/finance/plan-items/{item_id}/pay",
+        json={"already_paid": True},
+        headers=auth,
+    )
+    assert paid.status_code == 200, paid.text
+    assert paid.json()["paid"] is True
+    assert paid.json()["paid_without_wallet"] is True
+    assert paid.json()["wallet_id"] is None
+    assert paid.json()["outcome_id"] is None
+    assert client.get("/finance/wallets", headers=auth).json() == []
+    assert outcomes(client, auth) == []
+    assert (
+        client.get(f"/finance/plans/{plan_id}", headers=auth).json()["paid_total"]
+        == "30.50"
+    )
+
+    assert unpay(client, auth, item_id).json()["paid_without_wallet"] is False
+    assert client.get("/finance/wallets", headers=auth).json() == []
 
 
 @pytest.mark.parametrize("amount", ["100.00", "0.01", "999.99"])

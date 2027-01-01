@@ -232,6 +232,7 @@ class PlanItemData(BaseModel):
 
 class PayPlanItem(BaseModel):
     wallet_id: str | None = None
+    already_paid: bool = False
 
 
 class PlanItemResponse(BaseModel):
@@ -241,9 +242,11 @@ class PlanItemResponse(BaseModel):
     bucket: SpendingBucket
     amount: str
     paid: bool
+    paid_without_wallet: bool = False
     paid_at: datetime | None
     wallet_id: str | None
     outcome_id: str | None
+    subscription_id: str | None = None
 
 
 class BucketSummary(BaseModel):
@@ -266,4 +269,4 @@ class PlanResponse(BaseModel):
     reserve_amount: str
     items: list[PlanItemResponse]
     essential_percent: int
-    personal_percent: int 
+    personal_percent: int
