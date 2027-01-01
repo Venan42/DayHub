@@ -238,7 +238,8 @@ class _CreateSubscriptionDialogState
       );
       ref
         ..invalidate(financeSubscriptionsProvider)
-        ..invalidate(financeSummaryProvider);
+        ..invalidate(financeSummaryProvider)
+        ..invalidate(planProvider);
       if (mounted) Navigator.pop(context);
     } catch (error) {
       if (mounted) setState(() => _error = financeErrorMessage(error));
