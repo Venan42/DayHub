@@ -99,8 +99,12 @@ abstract interface class FinanceRepository {
     int personalPercent,
   );
 
-  Future<void> updatePlan(String planId, String expectedAmount,
-    int essentialPercent, int personalPercent);
+  Future<void> updatePlan(
+    String planId,
+    String expectedAmount,
+    int essentialPercent,
+    int personalPercent,
+  );
 
   Future<void> removePlan(String planId);
 
@@ -120,7 +124,11 @@ abstract interface class FinanceRepository {
 
   Future<void> removePlanItem(String itemId);
 
-  Future<void> payPlanItem(String itemId, String walletId);
+  Future<void> payPlanItem(
+    String itemId,
+    String? walletId, {
+    bool alreadyPaid = false,
+  });
 
   Future<void> unpayPlanItem(String itemId);
 }

@@ -82,31 +82,5 @@ final planProvider = FutureProvider.autoDispose.family<Plan?, PlanMonth>((
   final plan = await financeRequest(
     () => repository.getPlan(period.year, period.month),
   );
-  if (plan == null) return null;
-
-  final subscriptions = await ref.watch(financeSubscriptionsProvider.future);
-  final monthlyTotal = subscriptions
-      .where((sub) => sub.isActive && sub.billingCycle == 'monthly')
-      .fold<double>(0, (sum, sub) => sum + (double.tryParse(sub.amount) ?? 0));
-
-  if (monthlyTotal <= 0) return plan;
-
-  final subscriptionItem = PlanItem(
-    id: 'auto-monthly-subscriptions',
-    description: 'Mensalidades',
-    bucket: PlanBucket.personal,
-    amount: monthlyTotal.toStringAsFixed(2),
-    paid: false,
-  );
-
-  final currentPlanned = double.tryParse(plan.personal.planned) ?? 0;
-  final currentAvailable = double.tryParse(plan.personal.available) ?? 0;
-
-  return plan.copyWith(
-    personal: plan.personal.copyWith(
-      planned: (currentPlanned + monthlyTotal).toStringAsFixed(2),
-      available: (currentAvailable - monthlyTotal).toStringAsFixed(2),
-    ),
-    items: [...plan.items, subscriptionItem],
-  );
+  return plan;
 });

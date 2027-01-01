@@ -10,17 +10,33 @@ class _FakePlanRepository implements FinanceRepository {
   _FakePlanRepository(this.plan);
 
   final Plan? plan;
+  int? essentialPercent;
+  int? personalPercent;
 
   @override
   Future<Plan?> getPlan(int year, int month) async => plan;
 
   @override
+  Future<void> createPlan(
+    int year,
+    int month,
+    String expectedAmount,
+    int essentialPercent,
+    int personalPercent,
+  ) async {
+    this.essentialPercent = essentialPercent;
+    this.personalPercent = personalPercent;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Widget _app(Plan? plan) => ProviderScope(
+Widget _app(Plan? plan, {_FakePlanRepository? repository}) => ProviderScope(
   overrides: [
-    financeRepositoryProvider.overrideWithValue(_FakePlanRepository(plan)),
+    financeRepositoryProvider.overrideWithValue(
+      repository ?? _FakePlanRepository(plan),
+    ),
   ],
   child: const MaterialApp(home: PlansScreen()),
 );
@@ -41,6 +57,25 @@ void main() {
     expect(find.text('Novo gasto'), findsNothing);
   });
 
+  testWidgets('converte gastos essenciais brutos em percentuais', (
+    tester,
+  ) async {
+    final repository = _FakePlanRepository(null);
+    await tester.pumpWidget(_app(null, repository: repository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Criar plano'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '1000');
+    await tester.enterText(find.byType(TextFormField).at(1), '400');
+
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(repository.essentialPercent, 40);
+    expect(repository.personalPercent, 35);
+  });
+
   testWidgets('mostra os gastos e os limites do plano', (tester) async {
     final plan = Plan.fromJson({
       'id': 'p1',
@@ -58,6 +93,23 @@ void main() {
           'amount': '30.50',
           'paid': false,
         },
+        {
+          'id': 'i2',
+          'description': 'Netflix',
+          'bucket': 'personal',
+          'amount': '19.99',
+          'paid': false,
+          'subscription_id': 's1',
+        },
+        {
+          'id': 'i3',
+          'description': 'YouTube',
+          'bucket': 'personal',
+          'amount': '24.99',
+          'paid': true,
+          'paid_without_wallet': true,
+          'subscription_id': 's2',
+        },
       ],
     });
     await tester.pumpWidget(_app(plan));
@@ -65,6 +117,10 @@ void main() {
 
     expect(find.text('Internet'), findsOneWidget);
     expect(find.textContaining('dentro do limite'), findsWidgets);
-    expect(find.byType(Checkbox), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Netflix'), 200);
+    expect(find.text('Netflix'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('YouTube'), 200);
+    expect(find.text('YouTube'), findsOneWidget);
+    expect(find.text('Pago (fatura)'), findsOneWidget);
   });
 }

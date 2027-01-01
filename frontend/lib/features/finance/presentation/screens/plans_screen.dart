@@ -237,10 +237,15 @@ class _PlanItemTile extends StatelessWidget {
             : showPayItemDialog(context, item),
       ),
       title: Text(item.description),
-      subtitle: Text(formatFinanceCurrency(item.amount)),
+      subtitle: Text(
+        '${item.subscriptionId == null ? '' : 'Mensalidade · '}'
+        '${formatFinanceCurrency(item.amount)}',
+      ),
       // Item pago precisa ser desmarcado antes de editar ou excluir.
       trailing: item.paid
-          ? const Text('Pago')
+          ? Text(item.paidWithoutWallet ? 'Pago (fatura)' : 'Pago')
+          : item.subscriptionId != null
+          ? const Text('Mensalidade')
           : PopupMenuButton<bool>(
               tooltip: 'Opções do gasto',
               onSelected: (edit) => edit

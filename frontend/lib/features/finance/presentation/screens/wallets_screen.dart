@@ -142,6 +142,8 @@ class _CreateWalletDialogState extends ConsumerState<_CreateWalletDialog> {
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            // Evita cortar o label flutuante do primeiro campo.
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

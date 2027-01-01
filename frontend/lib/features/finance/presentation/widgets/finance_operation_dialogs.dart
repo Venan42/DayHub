@@ -127,6 +127,8 @@ class _MoneyOperationDialogState extends ConsumerState<_MoneyOperationDialog> {
     return Form(
       key: _formKey,
       child: SingleChildScrollView(
+        // Evita cortar o label flutuante do primeiro campo.
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -286,6 +288,8 @@ class _IncomeSeparationDialogState
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            // Evita cortar o label flutuante do primeiro campo.
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -213,7 +213,8 @@ class FinanceRepositoryImpl implements FinanceRepository {
       _remoteDataSource.createPlan(year, month, expectedAmount, essentialPercent, personalPercent);
 
   @override
-  Future<void> updatePlan(String planId, String expectedAmount, int essentialPercent, int personalPercent) =>
+  Future<void> updatePlan(String planId, String expectedAmount,
+    int essentialPercent, int personalPercent) =>
       _remoteDataSource.updatePlan(planId, expectedAmount, essentialPercent, personalPercent);
 
   @override
@@ -251,8 +252,12 @@ class FinanceRepositoryImpl implements FinanceRepository {
       _remoteDataSource.removePlanItem(itemId);
 
   @override
-  Future<void> payPlanItem(String itemId, String walletId) =>
-      _remoteDataSource.payPlanItem(itemId, walletId);
+  Future<void> payPlanItem(
+    String itemId,
+    String? walletId, {
+    bool alreadyPaid = false,
+  }) =>
+      _remoteDataSource.payPlanItem(itemId, walletId, alreadyPaid: alreadyPaid);
 
   @override
   Future<void> unpayPlanItem(String itemId) =>

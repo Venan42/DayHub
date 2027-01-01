@@ -29,6 +29,14 @@ String? _validateMoney(String? value, {required bool allowZero}) {
       : validateFinanceAmount(text);
 }
 
+int? _moneyInCents(String value) {
+  final normalized = normalizeFinanceAmount(value);
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(normalized)) return null;
+  final parts = normalized.split('.');
+  return int.parse(parts.first) * 100 +
+      (parts.length == 1 ? 0 : int.parse(parts.last.padRight(2, '0')));
+}
+
 /// Diálogo que só fecha quando a operação dá certo.
 class _ActionDialog extends ConsumerStatefulWidget {
   const _ActionDialog({
@@ -88,6 +96,8 @@ class _ActionDialogState extends ConsumerState<_ActionDialog> {
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            // Evita cortar o label flutuante do primeiro campo.
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,15 +140,20 @@ Future<void> showPlanDialog(
   Plan? plan,
 }) {
   var amount = plan?.expectedAmount ?? '';
-  var essential = '${plan?.essentialPercent ?? 50}';
-  var personal = '${plan?.personalPercent ?? 30}';
+  var essentialAmount = plan?.essential.limit ?? '';
+  var essentialPercent = plan?.essentialPercent ?? 50;
+  var personalPercent = plan?.personalPercent ?? 30;
 
-  String? validatePercent(String? value) {
-    final n = int.tryParse(value ?? '');
-    if (n == null || n < 0 || n > 100) return 'Use um número de 0 a 100';
-    final total =
-        (int.tryParse(essential) ?? 0) + (int.tryParse(personal) ?? 0);
-    return total > 100 ? 'A soma não pode passar de 100%' : null;
+  String? validateEssentialAmount(String? value) {
+    final validation = _validateMoney(value, allowZero: true);
+    if (validation != null) return validation;
+    final expectedCents = _moneyInCents(amount);
+    final essentialCents = _moneyInCents(value ?? '');
+    if (expectedCents == null || essentialCents == null) return null;
+    if (essentialCents > expectedCents) {
+      return 'Gastos essenciais não podem passar da renda.';
+    }
+    return null;
   }
 
   return _show(
@@ -147,14 +162,32 @@ Future<void> showPlanDialog(
       title: plan == null ? 'Criar plano' : 'Editar plano',
       onConfirm: (repository) {
         final value = normalizeFinanceAmount(amount);
-        final e = int.parse(essential);
-        final p = int.parse(personal);
+        final expectedCents = _moneyInCents(amount)!;
+        final essentialCents = _moneyInCents(essentialAmount)!;
+        if (expectedCents > 0) {
+          essentialPercent = (essentialCents * 100 / expectedCents).round();
+          personalPercent = (30 + ((50 - essentialPercent) / 2).round())
+              .clamp(0, 100 - essentialPercent)
+              .toInt();
+        }
         return plan == null
-            ? repository.createPlan(period.year, period.month, value, e, p)
-            : repository.updatePlan(plan.id, value, e, p);
+            ? repository.createPlan(
+                period.year,
+                period.month,
+                value,
+                essentialPercent,
+                personalPercent,
+              )
+            : repository.updatePlan(
+                plan.id,
+                value,
+                essentialPercent,
+                personalPercent,
+              );
       },
       builder: (context, ref) => Column(
         mainAxisSize: MainAxisSize.min,
+        spacing: 12,
         children: [
           TextFormField(
             initialValue: amount,
@@ -167,21 +200,16 @@ Future<void> showPlanDialog(
             onChanged: (value) => amount = value,
           ),
           TextFormField(
-            initialValue: essential,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Essencial (%)'),
-            validator: validatePercent,
-            onChanged: (value) => essential = value,
-          ),
-          TextFormField(
-            initialValue: personal,
-            keyboardType: TextInputType.number,
+            initialValue: essentialAmount,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(
-              labelText: 'Pessoal (%)',
-              helperText: 'O restante vai para a reserva',
+              labelText: 'Gastos essenciais (R\$)',
+              helperText:
+                  'A diferença para 50% será dividida igualmente entre pessoal e reserva.',
             ),
-            validator: validatePercent,
-            onChanged: (value) => personal = value,
+            validator: validateEssentialAmount,
+            onChanged: (value) => essentialAmount = value,
           ),
         ],
       ),
@@ -216,6 +244,7 @@ Future<void> showPlanItemDialog(
             ),
       builder: (context, ref) => Column(
         mainAxisSize: MainAxisSize.min,
+        spacing: 12,
         children: [
           TextFormField(
             initialValue: description,
@@ -234,7 +263,6 @@ Future<void> showPlanItemDialog(
             validator: (value) => _validateMoney(value, allowZero: false),
             onChanged: (value) => amount = value,
           ),
-          const SizedBox(height: 12),
           DropdownButtonFormField<PlanBucket>(
             initialValue: bucket,
             decoration: const InputDecoration(labelText: 'Grupo'),
@@ -252,49 +280,75 @@ Future<void> showPlanItemDialog(
 
 Future<void> showPayItemDialog(BuildContext context, PlanItem item) {
   String? walletId;
+  var alreadyPaid = false;
   return _show(
     context,
     _ActionDialog(
       title: 'Pagar ${item.description}',
       confirmLabel: 'Pagar',
-      // O seletor valida a escolha, então walletId existe neste ponto.
-      onConfirm: (repository) => repository.payPlanItem(item.id, walletId!),
-      builder: (context, ref) => ref
-          .watch(financeWalletsProvider)
-          .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => Text(financeErrorMessage(error)),
-            data: (List<Wallet> wallets) {
-              if (wallets.isEmpty) {
-                return const Text('Cadastre uma carteira antes de pagar.');
-              }
-              // Sugere a carteira do grupo, quando ela existe.
-              for (final wallet in wallets) {
-                if (wallet.name == item.bucket.walletName) {
-                  walletId ??= wallet.id;
-                }
-              }
-              return DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: walletId,
-                decoration: const InputDecoration(labelText: 'Carteira'),
-                items: [
-                  for (final wallet in wallets)
-                    DropdownMenuItem(
-                      value: wallet.id,
-                      child: Text(
-                        '${wallet.name} · '
-                        '${formatFinanceCurrency(wallet.balance)}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                validator: (value) =>
-                    value == null ? 'Escolha uma carteira.' : null,
-                onChanged: (value) => walletId = value,
-              );
-            },
-          ),
+      onConfirm: (repository) => repository.payPlanItem(
+        item.id,
+        alreadyPaid ? null : walletId,
+        alreadyPaid: alreadyPaid,
+      ),
+      builder: (context, ref) => StatefulBuilder(
+        builder: (context, setDialogState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: alreadyPaid,
+              title: const Text('Já foi pago (ex.: na fatura do cartão)'),
+              subtitle: const Text('Não haverá débito em uma carteira.'),
+              controlAffinity: ListTileControlAffinity.leading,
+              onChanged: (value) =>
+                  setDialogState(() => alreadyPaid = value ?? false),
+            ),
+            if (!alreadyPaid)
+              ref
+                  .watch(financeWalletsProvider)
+                  .when(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (error, _) => Text(financeErrorMessage(error)),
+                    data: (List<Wallet> wallets) {
+                      if (wallets.isEmpty) {
+                        return const Text(
+                          'Cadastre uma carteira antes de pagar.',
+                        );
+                      }
+                      for (final wallet in wallets) {
+                        if (wallet.name == item.bucket.walletName) {
+                          walletId ??= wallet.id;
+                        }
+                      }
+                      return DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: walletId,
+                        decoration: const InputDecoration(
+                          labelText: 'Carteira',
+                        ),
+                        items: [
+                          for (final wallet in wallets)
+                            DropdownMenuItem(
+                              value: wallet.id,
+                              child: Text(
+                                '${wallet.name} · '
+                                '${formatFinanceCurrency(wallet.balance)}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        validator: (value) =>
+                            value == null ? 'Escolha uma carteira.' : null,
+                        onChanged: (value) => walletId = value,
+                      );
+                    },
+                  ),
+          ],
+        ),
+      ),
     ),
   );
 }

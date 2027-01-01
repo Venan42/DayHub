@@ -113,7 +113,11 @@ abstract interface class FinanceRemoteDataSource {
 
   Future<void> removePlanItem(String itemId);
 
-  Future<void> payPlanItem(String itemId, String walletId);
+  Future<void> payPlanItem(
+    String itemId,
+    String? walletId, {
+    bool alreadyPaid = false,
+  });
 
   Future<void> unpayPlanItem(String itemId);
 }
@@ -479,9 +483,16 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
       _dio.delete<void>('/finance/plan-items/$itemId');
 
   @override
-  Future<void> payPlanItem(String itemId, String walletId) => _dio.post<void>(
+  Future<void> payPlanItem(
+    String itemId,
+    String? walletId, {
+    bool alreadyPaid = false,
+  }) => _dio.post<void>(
     '/finance/plan-items/$itemId/pay',
-    data: {'wallet_id': walletId},
+    data: {
+      'wallet_id': walletId,
+      'already_paid': alreadyPaid,
+    },
   );
 
   @override

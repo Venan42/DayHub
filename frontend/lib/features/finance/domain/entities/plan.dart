@@ -48,6 +48,8 @@ class PlanItem {
     required this.bucket,
     required this.amount,
     required this.paid,
+    this.paidWithoutWallet = false,
+    this.subscriptionId,
   });
 
   factory PlanItem.fromJson(Map<String, dynamic> json) => PlanItem(
@@ -56,6 +58,8 @@ class PlanItem {
     bucket: PlanBucket.values.byName(json['bucket'] as String),
     amount: json['amount'] as String,
     paid: json['paid'] as bool,
+    paidWithoutWallet: json['paid_without_wallet'] as bool? ?? false,
+    subscriptionId: json['subscription_id'] as String?,
   );
 
   final String id;
@@ -63,6 +67,8 @@ class PlanItem {
   final PlanBucket bucket;
   final String amount;
   final bool paid;
+  final bool paidWithoutWallet;
+  final String? subscriptionId;
 }
 
 class Plan {
