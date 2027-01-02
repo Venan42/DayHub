@@ -29,3 +29,8 @@ class DiaryEntryResponse(BaseModel):
     content: str
     created_at: datetime
     updated_at: datetime
+
+
+class DiaryImageResponse(BaseModel):
+    id: str
+    url: str

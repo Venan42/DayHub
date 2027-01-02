@@ -2,8 +2,9 @@ from datetime import date
 
 from beanie import PydanticObjectId
 
-from app.modules.diary.content import referenced_image_ids
+from app.modules.diary.content import detect_image_type, referenced_image_ids
 from app.modules.diary.exceptions import (
+    InvalidImageError,
     ObjectNotFoundError,
 )
 from app.modules.diary.models import DiaryEntry
@@ -63,3 +64,14 @@ class DiaryService:
         for image_id in image_ids:
             if not await DiaryEntryRepository.is_image_used(user_id, image_id):
                 await DiaryImageRepository.remove_image(image_id, user_id)
+
+    @staticmethod
+    async def add_image(
+        user_id: PydanticObjectId, filename: str, data: bytes
+    ) -> PydanticObjectId:
+        content_type = detect_image_type(data)
+        if content_type is None:
+            raise InvalidImageError("File must be a JPEG, PNG, GIF or WebP image")
+        return await DiaryImageRepository.create_image(
+            user_id, filename, content_type, data
+        )

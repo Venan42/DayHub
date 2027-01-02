@@ -4,25 +4,31 @@ from typing import Annotated, ClassVar
 from beanie import PydanticObjectId
 from bson.errors import InvalidId
 from litestar import Controller, Request, Response, delete, get, post, put
+from litestar.datastructures import UploadFile
 from litestar.di import NamedDependency, Provide
-from litestar.params import FromPath, FromQuery, Parameter, SkipValidation
+from litestar.enums import RequestEncodingType
+from litestar.params import Body, FromPath, FromQuery, Parameter, SkipValidation
 from litestar.status_codes import HTTP_200_OK, HTTP_201_CREATED, HTTP_204_NO_CONTENT
 
 from app.modules.auth.dependencies import provide_current_user
 from app.modules.auth.models import User
-from app.modules.diary.content import excerpt
+from app.modules.diary.content import excerpt, image_url
 from app.modules.diary.exceptions import (
     ConflictError,
+    InvalidImageError,
     ObjectNotFoundError,
 )
 from app.modules.diary.models import DiaryEntry
-from app.modules.diary.repositories import DiaryEntryRepository
+from app.modules.diary.repositories import DiaryEntryRepository, DiaryImageRepository
 from app.modules.diary.schemas import (
     DiaryEntryResponse,
     DiaryEntrySummaryResponse,
+    DiaryImageResponse,
     SaveDiaryEntry,
 )
 from app.modules.diary.services import DiaryService
+
+MAX_IMAGE_REQUEST_SIZE = 20 * 1024 * 1024
 
 
 def _error_handler(status_code: int):
@@ -81,6 +87,7 @@ class DiaryController(Controller):
     exception_handlers: ClassVar = {
         ObjectNotFoundError: _error_handler(404),
         ConflictError: _error_handler(409),
+        InvalidImageError: _error_handler(400),
     }
 
     @get(path="/entries", status_code=HTTP_200_OK)
@@ -157,3 +164,36 @@ class DiaryController(Controller):
         current_user: SkipValidation[NamedDependency[User]],
     ) -> None:
         await DiaryService.remove_entry(_object_id(entry_id), _user_id(current_user))
+
+    @post(
+        path="/images",
+        status_code=HTTP_201_CREATED,
+        request_max_body_size=MAX_IMAGE_REQUEST_SIZE,
+    )
+    async def upload_image(
+        self,
+        data: Annotated[UploadFile, Body(media_type=RequestEncodingType.MULTI_PART)],
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> DiaryImageResponse:
+        image_id = await DiaryService.add_image(
+            _user_id(current_user), data.filename, await data.read()
+        )
+        return DiaryImageResponse(id=str(image_id), url=image_url(image_id))
+
+    @get(path="/images/{image_id:str}", status_code=HTTP_200_OK)
+    async def get_image(
+        self,
+        image_id: FromPath[str],
+        current_user: SkipValidation[NamedDependency[User]],
+    ) -> Response[bytes]:
+        image = await DiaryImageRepository.get_image(
+            _object_id(image_id), _user_id(current_user)
+        )
+        return Response(
+            image.data,
+            media_type=image.content_type,
+            headers={
+                "Cache-Control": "private, max-age=31536000, immutable",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
