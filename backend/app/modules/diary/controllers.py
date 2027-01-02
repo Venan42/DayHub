@@ -24,11 +24,13 @@ from app.modules.diary.schemas import (
     DiaryEntryResponse,
     DiaryEntrySummaryResponse,
     DiaryImageResponse,
+    DiaryImportResponse,
     SaveDiaryEntry,
 )
 from app.modules.diary.services import DiaryService
 
 MAX_IMAGE_REQUEST_SIZE = 20 * 1024 * 1024
+MAX_IMPORT_REQUEST_SIZE = 200 * 1024 * 1024
 
 
 def _error_handler(status_code: int):
@@ -196,4 +198,32 @@ class DiaryController(Controller):
                 "Cache-Control": "private, max-age=31536000, immutable",
                 "X-Content-Type-Options": "nosniff",
             },
+        )
+
+    @post(
+        path="/import",
+        status_code=HTTP_200_OK,
+        request_max_body_size=MAX_IMPORT_REQUEST_SIZE,
+    )
+    async def import_entries(
+        self,
+        data: Annotated[
+            list[UploadFile], Body(media_type=RequestEncodingType.MULTI_PART)
+        ],
+        current_user: SkipValidation[NamedDependency[User]],
+        default_year: Annotated[int, Parameter(ge=2000, le=2100)] = 2026,
+    ) -> DiaryImportResponse:
+        user_id = _user_id(current_user)
+        items = [
+            item
+            for upload in data
+            for item in await DiaryService.import_archive(
+                user_id, upload.file, upload.filename, default_year
+            )
+        ]
+        return DiaryImportResponse(
+            imported=sum(item.status == "imported" for item in items),
+            skipped=sum(item.status == "skipped" for item in items),
+            failed=sum(item.status == "failed" for item in items),
+            items=items,
         )

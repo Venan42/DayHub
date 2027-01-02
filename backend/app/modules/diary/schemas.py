@@ -1,5 +1,6 @@
 from datetime import date as Date
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -34,3 +35,19 @@ class DiaryEntryResponse(BaseModel):
 class DiaryImageResponse(BaseModel):
     id: str
     url: str
+
+
+class DiaryImportItemResponse(BaseModel):
+    source: str
+    status: Literal["imported", "skipped", "failed"]
+    date: Date | None = None
+    entry_id: str | None = None
+    detail: str | None = None
+    warnings: list[str] = []
+
+
+class DiaryImportResponse(BaseModel):
+    imported: int
+    skipped: int
+    failed: int
+    items: list[DiaryImportItemResponse]

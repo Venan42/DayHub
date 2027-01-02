@@ -1,14 +1,25 @@
+import asyncio
 from datetime import date
+from typing import BinaryIO
 
 from beanie import PydanticObjectId
+from pydantic import ValidationError
 
-from app.modules.diary.content import detect_image_type, referenced_image_ids
+from app.modules.diary.content import detect_image_type, image_url, referenced_image_ids
 from app.modules.diary.exceptions import (
+    ConflictError,
     InvalidImageError,
     ObjectNotFoundError,
 )
+from app.modules.diary.importer import (
+    ImportedNote,
+    ImportFileError,
+    parse_archive,
+    render_content,
+)
 from app.modules.diary.models import DiaryEntry
 from app.modules.diary.repositories import DiaryEntryRepository, DiaryImageRepository
+from app.modules.diary.schemas import DiaryImportItemResponse
 
 
 class DiaryService:
@@ -75,3 +86,63 @@ class DiaryService:
         return await DiaryImageRepository.create_image(
             user_id, filename, content_type, data
         )
+
+    @staticmethod
+    async def import_archive(
+        user_id: PydanticObjectId, file: BinaryIO, filename: str, default_year: int
+    ) -> list[DiaryImportItemResponse]:
+        try:
+            notes = await asyncio.to_thread(parse_archive, file, filename, default_year)
+        except ImportFileError as exc:
+            return [
+                DiaryImportItemResponse(
+                    source=filename, status="failed", detail=str(exc)
+                )
+            ]
+        return [await DiaryService._import_note(user_id, note) for note in notes]
+
+    @staticmethod
+    async def _import_note(
+        user_id: PydanticObjectId, note: ImportedNote
+    ) -> DiaryImportItemResponse:
+        result = DiaryImportItemResponse(
+            source=note.source, status="failed", date=note.date, warnings=note.warnings
+        )
+        if note.date is None:
+            result.detail = "Não foi possível identificar a data (DD/MM)"
+            return result
+        if await DiaryEntryRepository.has_entry(user_id, note.date):
+            result.status = "skipped"
+            result.detail = "Já existe uma entrada nesta data"
+            return result
+
+        image_ids: dict[str, PydanticObjectId] = {}
+        try:
+            for image in note.images:
+                image_ids[image.path] = await DiaryImageRepository.create_image(
+                    user_id, image.filename, image.content_type, image.data
+                )
+            entry = await DiaryEntryRepository.create_entry(
+                user_id=user_id,
+                date=note.date,
+                content=render_content(
+                    note, {path: image_url(id_) for path, id_ in image_ids.items()}
+                ),
+                cover_image_id=next(iter(image_ids.values()), None),
+            )
+        except Exception as exc:
+            # Sem a entrada, as imagens já gravadas ficariam órfãs.
+            for image_id in image_ids.values():
+                await DiaryImageRepository.remove_image(image_id, user_id)
+            if isinstance(exc, ConflictError):
+                result.status = "skipped"
+                result.detail = "Já existe uma entrada nesta data"
+                return result
+            if isinstance(exc, ValidationError):
+                result.detail = "O texto é grande demais"
+                return result
+            raise
+
+        result.status = "imported"
+        result.entry_id = str(entry.id)
+        return result
