@@ -9,6 +9,7 @@ from pymongo import AsyncMongoClient
 from app.config import settings
 from app.modules.auth.controllers import AuthController
 from app.modules.auth.models import User
+from app.modules.diary.controllers import DiaryController
 from app.modules.diary.models import DiaryEntry
 from app.modules.finance.controllers import FinanceController
 from app.modules.finance.models import (
@@ -58,7 +59,7 @@ async def db_lifespan(app: Litestar) -> AsyncGenerator[None, None]:
 
 
 app = Litestar(
-    route_handlers=[AuthController, FinanceController],
+    route_handlers=[AuthController, FinanceController, DiaryController],
     cors_config=cors_config,
     lifespan=[db_lifespan],
 )
