@@ -88,27 +88,6 @@ class FinanceScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 32),
                   Text(
-                    'MOVIMENTAÇÕES',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  transactions.when(
-                    loading: () => const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(),
-                      ),
-                    ),
-                    error: (error, _) => _SummaryError(
-                      message: financeErrorMessage(error),
-                      onRetry: () =>
-                          ref.invalidate(financeTransactionsProvider),
-                    ),
-                    data: (items) =>
-                        FinanceTransactionList(transactions: items, limit: 10),
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
                     'ACESSO RÁPIDO',
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
@@ -158,6 +137,28 @@ class FinanceScreen extends ConsumerWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 36),
+                  Text(
+                    'MOVIMENTAÇÕES',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  transactions.when(
+                    loading: () => const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                    error: (error, _) => _SummaryError(
+                      message: financeErrorMessage(error),
+                      onRetry: () =>
+                          ref.invalidate(financeTransactionsProvider),
+                    ),
+                    data: (items) =>
+                        FinanceTransactionList(transactions: items, limit: 10),
+                  ),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
